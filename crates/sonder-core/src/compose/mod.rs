@@ -5,11 +5,14 @@
 //! and native detection boxes. It consumes RGBA frames and produces RGBA, NV12
 //! (for FFmpeg), and JPEG previews.
 
+use std::sync::OnceLock;
+
 use anyhow::{anyhow, Result};
 use fast_image_resize::images::{Image, ImageRef};
 use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer};
 use jpeg_encoder::{ColorType, Encoder};
 use rayon::prelude::*;
+use rayon::ThreadPool;
 
 use crate::config::PipCorner;
 use crate::frame::RgbaFrame;
@@ -17,8 +20,30 @@ use crate::frame::RgbaFrame;
 pub const PREVIEW_WIDTH: u32 = 640;
 pub const PREVIEW_HEIGHT: u32 = 360;
 
+/// Dedicated 2-thread pool for per-frame resize and NV12 conversion. Keeping
+/// this off rayon's default all-core pool prevents recording from saturating
+/// every CPU thread while leaving headroom for capture and the OS.
+fn parallel_pool() -> &'static ThreadPool {
+    static POOL: OnceLock<ThreadPool> = OnceLock::new();
+    POOL.get_or_init(|| {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(2)
+            .thread_name(|index| format!("sonder-compose-{index}"))
+            .build()
+            .expect("build compose thread pool")
+    })
+}
+
+/// Camera picture-in-picture dimensions for a stage size. Camera capture uses
+/// the same value on Linux so FFmpeg can deliver frames at their final size.
+pub fn pip_size(width: u32, _height: u32) -> (u32, u32) {
+    let pip_w = (width as f32 * 0.228).round() as u32;
+    let pip_h = ((pip_w as f32 * 9.0 / 16.0).round() as u32).max(2);
+    (pip_w, pip_h)
+}
+
 /// Standalone preview encoder so JPEG resizing can run on its own worker
-/// thread, off the recording's 30 fps critical path.
+/// thread, off the recording's critical path.
 pub struct PreviewEncoder {
     resizer: Resizer,
     rgba: Vec<u8>,
@@ -233,8 +258,7 @@ impl Compositor {
     }
 
     fn pip_rect(&self, corner: PipCorner) -> Rect {
-        let pip_w = (self.width as f32 * 0.228).round() as u32;
-        let pip_h = ((pip_w as f32 * 9.0 / 16.0).round() as u32).max(2);
+        let (pip_w, pip_h) = pip_size(self.width, self.height);
         let margin_x = (self.width as f32 * 0.058).round() as i32;
         let margin_y = (self.height as f32 * 0.072).round() as i32;
         let x = match corner {
@@ -337,6 +361,22 @@ impl Compositor {
         if dest.w == 0 || dest.h == 0 || src.width == 0 || src.height == 0 {
             return;
         }
+        // Camera frames on Linux are captured at the final PiP size, so skip
+        // the resizer entirely when the source already matches the target.
+        if src.width == dest.w && src.height == dest.h {
+            blend_rounded(
+                &mut self.stage,
+                self.width,
+                self.height,
+                src.pixels(),
+                dest.x,
+                dest.y,
+                dest.w,
+                dest.h,
+                radius,
+            );
+            return;
+        }
         let src_aspect = src.width as f32 / src.height as f32;
         let dst_aspect = dest.w as f32 / dest.h as f32;
         let options = if crop_cover && (src_aspect - dst_aspect).abs() > 0.002 {
@@ -382,7 +422,8 @@ impl Compositor {
     ) -> Result<Vec<u8>> {
         let src_image = ImageRef::new(src.width, src.height, src.pixels(), PixelType::U8x4)?;
         let mut dst = Image::new(dest_w, dest_h, PixelType::U8x4);
-        self.resizer.resize(&src_image, &mut dst, options)?;
+        let resizer = &mut self.resizer;
+        parallel_pool().install(|| resizer.resize(&src_image, &mut dst, options))?;
         Ok(dst.into_vec())
     }
 }
@@ -870,17 +911,19 @@ pub fn rgba_to_nv12(rgba: &[u8], width: u32, height: u32, out: &mut Vec<u8>) {
     let (y_plane, uv_plane) = out.split_at_mut(y_len);
 
     // Chroma is 2x2 subsampled, so bands must contain an even number of rows.
-    // Rayon reuses one global pool, avoiding per-frame thread spawn overhead.
+    // The dedicated 2-thread pool bounds CPU usage and avoids spawning threads.
     const BAND_ROWS: usize = 120;
     let band_y = BAND_ROWS * width as usize;
     let band_uv = (BAND_ROWS / 2) * width as usize;
-    y_plane
-        .par_chunks_mut(band_y)
-        .zip(uv_plane.par_chunks_mut(band_uv))
-        .enumerate()
-        .for_each(|(band, (y_chunk, uv_chunk))| {
-            convert_nv12_band(rgba, width, (band * BAND_ROWS) as u32, y_chunk, uv_chunk);
-        });
+    parallel_pool().install(|| {
+        y_plane
+            .par_chunks_mut(band_y)
+            .zip(uv_plane.par_chunks_mut(band_uv))
+            .enumerate()
+            .for_each(|(band, (y_chunk, uv_chunk))| {
+                convert_nv12_band(rgba, width, (band * BAND_ROWS) as u32, y_chunk, uv_chunk);
+            });
+    });
 }
 
 fn convert_nv12_band(
@@ -891,45 +934,48 @@ fn convert_nv12_band(
     uv_plane: &mut [u8],
 ) {
     let rows = (y_plane.len() / width as usize) as u32;
+    let stride = width as usize * 4;
     for local_y in 0..rows {
         let y = y_start + local_y;
-        let row = (y * width * 4) as usize;
-        let y_row = (local_y * width) as usize;
-        for x in 0..width {
-            let i = row + (x * 4) as usize;
-            let r = rgba[i] as i32;
-            let g = rgba[i + 1] as i32;
-            let b = rgba[i + 2] as i32;
+        let row_start = y as usize * stride;
+        let row = &rgba[row_start..row_start + stride];
+        let y_row = &mut y_plane
+            [local_y as usize * width as usize..(local_y as usize + 1) * width as usize];
+        for (pixel, out) in row.chunks_exact(4).zip(y_row.iter_mut()) {
+            let r = pixel[0] as i32;
+            let g = pixel[1] as i32;
+            let b = pixel[2] as i32;
             // BT.709 limited-range luma: 16 + 0.182586 R + 0.614231 G + 0.062007 B.
-            y_plane[y_row + x as usize] = ((16 << 16) + 11_966 * r + 40_254 * g + 4_064 * b)
-                .div_euclid(1 << 16)
-                .clamp(0, 255) as u8;
+            // Valid RGB always lands inside 16..=235, so the shift needs no clamp.
+            *out = (((16 << 16) + 11_966 * r + 40_254 * g + 4_064 * b) >> 16) as u8;
         }
     }
 
     for local_pair in 0..rows / 2 {
         let y = y_start + local_pair * 2;
-        let uv_row = (local_pair * width) as usize;
-        for x in (0..width).step_by(2) {
-            let mut sum_r = 0i32;
-            let mut sum_g = 0i32;
-            let mut sum_b = 0i32;
-            for dy in 0..2 {
-                for dx in 0..2 {
-                    let i = (((y + dy) * width + (x + dx)) * 4) as usize;
-                    sum_r += rgba[i] as i32;
-                    sum_g += rgba[i + 1] as i32;
-                    sum_b += rgba[i + 2] as i32;
-                }
-            }
-            let r = sum_r / 4;
-            let g = sum_g / 4;
-            let b = sum_b / 4;
-            let u = (128 << 16) - 6_471 * r - 22_148 * g + 28_619 * b;
-            let v = (128 << 16) + 28_619 * r - 26_131 * g - 2_488 * b;
-            let uv_idx = uv_row + x as usize;
-            uv_plane[uv_idx] = (u.div_euclid(1 << 16)).clamp(0, 255) as u8;
-            uv_plane[uv_idx + 1] = (v.div_euclid(1 << 16)).clamp(0, 255) as u8;
+        let row0_start = y as usize * stride;
+        let row1_start = (y as usize + 1) * stride;
+        let row0 = &rgba[row0_start..row0_start + stride];
+        let row1 = &rgba[row1_start..row1_start + stride];
+        let uv_row = &mut uv_plane
+            [local_pair as usize * width as usize..(local_pair as usize + 1) * width as usize];
+        for x in (0..width as usize).step_by(2) {
+            let i0 = x * 4;
+            let i1 = i0 + 4;
+            let sum_r = row0[i0] as i32 + row0[i1] as i32 + row1[i0] as i32 + row1[i1] as i32;
+            let sum_g = row0[i0 + 1] as i32
+                + row0[i1 + 1] as i32
+                + row1[i0 + 1] as i32
+                + row1[i1 + 1] as i32;
+            let sum_b = row0[i0 + 2] as i32
+                + row0[i1 + 2] as i32
+                + row1[i0 + 2] as i32
+                + row1[i1 + 2] as i32;
+            // Coefficients are scaled by 4 to avoid dividing the 2x2 sums first.
+            let u = ((128 << 18) - 6_471 * sum_r - 22_148 * sum_g + 28_619 * sum_b) >> 18;
+            let v = ((128 << 18) + 28_619 * sum_r - 26_131 * sum_g - 2_488 * sum_b) >> 18;
+            uv_row[x] = u as u8;
+            uv_row[x + 1] = v as u8;
         }
     }
 }

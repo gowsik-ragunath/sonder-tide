@@ -27,7 +27,7 @@ On Linux, camera capture is FFmpeg over V4L2 only. Nokhwa is removed from the Li
   output-only `v4l2loopback` nodes are hidden. The Camera popover rescans when opened and has a
   Rescan button when empty.
 - **Opening:** try input preference attempts in order with an ffprobe preflight: MJPEG 1280x720
-  at 30 fps, YUYV 1280x720 at 30 fps, any format at 1280x720, then the device's current format
+  at 24 fps, YUYV 1280x720 at 24 fps, any format at 1280x720, then the device's current format
   with no input options. The first attempt that opens is used for capture.
 - **Frames:** FFmpeg applies `fps=30,scale=W:H:flags=bilinear,format=rgba` with dimensions capped
   at 1280x720, never upscaled, aspect ratio preserved, and outputs raw RGBA on stdout. Frames are

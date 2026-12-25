@@ -23,7 +23,7 @@ use crate::compose::{Compositor, PreviewEncoder};
 use crate::config::RecordingConfig;
 use crate::encode::{EncoderSettings, FfmpegEncoder};
 
-const FPS: u64 = 30;
+const FPS: u64 = 24;
 const PREVIEW_QUALITY: u8 = 72;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -368,7 +368,7 @@ fn session_loop(
     // Preview resizing and JPEG encoding happen on their own thread. A full
     // 1080p stage copy is sent through a depth-1 channel; if the worker is
     // still busy the next preview is simply dropped. This keeps ~8 ms of JPEG
-    // work and its spikes off the 30 fps recording path.
+    // work and its spikes off the recording path.
     let (preview_tx, preview_rx) = mpsc::sync_channel::<Vec<u8>>(1);
     let preview_worker = {
         let callback = Arc::clone(&preview_cb);
@@ -646,7 +646,14 @@ fn session_loop(
             last_reported_error = capture_error;
         }
 
-        if now.duration_since(last_status) >= Duration::from_millis(180) {
+        // While recording the UI only shows a seconds timer, so emit status
+        // once per second instead of waking the WebView every 180 ms.
+        let status_interval = if rec.is_some() {
+            Duration::from_millis(1000)
+        } else {
+            Duration::from_millis(180)
+        };
+        if now.duration_since(last_status) >= status_interval {
             last_status = now;
             let snapshot = build_status(
                 &session_id,

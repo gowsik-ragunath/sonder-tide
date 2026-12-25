@@ -63,7 +63,12 @@ pub fn list_cameras() -> Vec<(String, String)> {
     }
 }
 
-pub fn capture(slot: &Arc<FrameSlot>, stop: &AtomicBool, device_id: &str) -> Result<()> {
+pub fn capture(
+    slot: &Arc<FrameSlot>,
+    stop: &AtomicBool,
+    device_id: &str,
+    _target_size: Option<(u32, u32)>,
+) -> Result<()> {
     let index: u32 = device_id
         .parse()
         .map_err(|_| anyhow!("camera id '{device_id}' is not a camera index"))?;

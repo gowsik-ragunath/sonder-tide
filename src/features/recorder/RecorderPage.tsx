@@ -84,7 +84,12 @@ export function RecorderPage() {
   const orbLabel = orbStatus(phase, hasVideo, Boolean(error));
 
   return (
-    <div className="flex h-full flex-col items-center overflow-hidden px-5 pb-2 pt-2">
+    <div
+      className={cn(
+        "flex h-full flex-col items-center overflow-hidden px-5 pb-2 pt-2",
+        recording && "recording-mode",
+      )}
+    >
       <div className="flex min-h-0 flex-col" style={{ width: STAGE_WIDTH }}>
         {/* Meta row above the stage */}
         <div className="mb-2 flex h-[18px] shrink-0 items-center justify-between gap-4">
@@ -99,21 +104,25 @@ export function RecorderPage() {
             <span>{summary}</span>
             <span className="h-1 w-1 rounded-full bg-cream-100/25" />
             <span className="font-mono text-[9.5px] uppercase tracking-[0.04em] text-cream-100/38">
-              {config.resolution} · 30 fps
+              {config.resolution} · 24 fps
             </span>
           </div>
         </div>
 
         {/* Stage with ghost cards behind */}
         <div className="relative shrink-0">
-          <div
-            aria-hidden="true"
-            className="ghost-card-back absolute inset-0 translate-y-[11px] rotate-[-1.5deg] scale-[0.968] rounded-[30px]"
-          />
-          <div
-            aria-hidden="true"
-            className="ghost-card-back absolute inset-0 translate-y-[7px] rotate-[1.05deg] scale-[0.985] rounded-[30px] opacity-80"
-          />
+          {!recording && (
+            <>
+              <div
+                aria-hidden="true"
+                className="ghost-card-back absolute inset-0 translate-y-[11px] rotate-[-1.5deg] scale-[0.968] rounded-[30px]"
+              />
+              <div
+                aria-hidden="true"
+                className="ghost-card-back absolute inset-0 translate-y-[7px] rotate-[1.05deg] scale-[0.985] rounded-[30px] opacity-80"
+              />
+            </>
+          )}
 
           <div className="stage-frame relative aspect-video w-full overflow-hidden rounded-[30px]">
             {showPreviewCanvas && (
@@ -127,12 +136,7 @@ export function RecorderPage() {
             )}
 
             {recording && (
-              <RecordingStageArt
-                elapsedMs={elapsedMs}
-                summary={summary}
-                useDemo={config.useDemo}
-                error={error}
-              />
+              <RecordingStageArt elapsedMs={elapsedMs} summary={summary} error={error} />
             )}
 
             {coverWithArt && (
@@ -195,13 +199,16 @@ export function RecorderPage() {
         </div>
 
         {/* Toolbar */}
-        <div className="mt-[18px] flex shrink-0 justify-center">
-          <RecorderToolbar controller={controller} devices={devices} />
-        </div>
+        {!recording && (
+          <div className="mt-[18px] flex shrink-0 justify-center">
+            <RecorderToolbar controller={controller} devices={devices} />
+          </div>
+        )}
 
         {/* Action row */}
         <div className="mt-2.5 grid shrink-0 grid-cols-[1fr_auto_1fr] items-center">
           <div className="flex justify-end pr-4">
+            {!recording && (
             <button
               type="button"
               disabled={previewButtonDisabled}
@@ -225,6 +232,7 @@ export function RecorderPage() {
                 </>
               )}
             </button>
+            )}
           </div>
 
           <div className="flex flex-col items-center">
@@ -258,6 +266,7 @@ export function RecorderPage() {
             </span>
           </div>
 
+          {!recording && (
           <div className="hidden min-w-0 justify-start pl-4 lg:flex">
             <div className="flex max-w-[185px] flex-col gap-1.5">
               <span className="micro-label flex items-center gap-1.5 text-[9px] text-cream-100/45">
@@ -271,6 +280,7 @@ export function RecorderPage() {
               </span>
             </div>
           </div>
+          )}
         </div>
       </div>
 

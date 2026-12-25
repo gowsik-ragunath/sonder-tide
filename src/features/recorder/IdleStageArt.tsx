@@ -123,25 +123,22 @@ export function IdleStageArt({ loading, loadingLabel, hint }: IdleStageArtProps)
 interface RecordingStageArtProps {
   elapsedMs: number;
   summary: string;
-  useDemo: boolean;
   error: string | null;
 }
 
 /**
- * The stage face while a recording is running. Live preview is intentionally
- * hidden during recording so the machine stays focused on capture, encoding,
- * and audio instead of painting a second video path.
+ * The stage face while a recording is running. Live preview is hidden and the
+ * decoration is deliberately static: no blur, no pulse animation, no backdrop
+ * filters. Only the seconds timer changes, keeping WebKit and the compositor
+ * nearly idle while the recording path gets the CPU.
  */
-export function RecordingStageArt({ elapsedMs, summary, useDemo, error }: RecordingStageArtProps) {
+export function RecordingStageArt({ elapsedMs, summary, error }: RecordingStageArtProps) {
   return (
-    <div className="absolute inset-0 overflow-hidden bg-[linear-gradient(135deg,#03110c_0%,#09251c_46%,#0c2c21_80%,#113a2c_100%)]">
-      <div className="pointer-events-none absolute -left-[12%] -top-[28%] h-[74%] w-[54%] rounded-full bg-[radial-gradient(closest-side,rgba(243,210,175,0.16),rgba(243,210,175,0))] blur-2xl" />
-      <div className="pointer-events-none absolute -bottom-[34%] -right-[10%] h-[64%] w-[44%] rounded-full bg-[radial-gradient(closest-side,rgba(165,87,4,0.26),rgba(165,87,4,0))] blur-2xl" />
-
+    <div className="absolute inset-0 overflow-hidden bg-[linear-gradient(135deg,#03110c_0%,#09251c_50%,#0c2c21_100%)]">
       <div className="absolute inset-0 flex items-center justify-center px-8">
         <div className="flex max-w-[520px] flex-col items-center text-center">
-          <div className="mb-5 flex items-center gap-2 rounded-full border border-cream-50/[0.14] bg-ink-950/40 px-4 py-1.5 backdrop-blur-md">
-            <span className="rec-dot h-2 w-2 rounded-full bg-coral-400 shadow-[0_0_0_3px_rgba(243,210,175,0.22)]" />
+          <div className="mb-5 flex items-center gap-2 rounded-full border border-cream-50/[0.14] bg-ink-950/50 px-4 py-1.5">
+            <span className="h-2 w-2 rounded-full bg-coral-400" />
             <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-cream-50/80">
               Rec
             </span>
@@ -150,7 +147,7 @@ export function RecordingStageArt({ elapsedMs, summary, useDemo, error }: Record
               {formatElapsed(elapsedMs)}
             </span>
           </div>
-          <h1 className="text-balance text-[clamp(24px,2.7vw,36px)] font-semibold leading-[1.08] tracking-[-0.035em] text-cream-50 text-shadow-soft">
+          <h1 className="text-balance text-[clamp(24px,2.7vw,36px)] font-semibold leading-[1.08] tracking-[-0.035em] text-cream-50">
             Recording in progress
           </h1>
           <p className="mt-3 max-w-[380px] text-balance text-[clamp(12px,1.05vw,14px)] leading-relaxed text-cream-100/65">
@@ -160,19 +157,12 @@ export function RecordingStageArt({ elapsedMs, summary, useDemo, error }: Record
         </div>
       </div>
 
-      <div className="absolute right-4 top-4 flex items-center gap-1.5">
-        {useDemo && (
-          <span className="flex h-8 items-center gap-1.5 rounded-full border border-white/10 bg-ink-950/50 px-3 text-[10px] font-medium uppercase tracking-[0.12em] text-cream-100/70 backdrop-blur-md">
-            Test scene
-          </span>
-        )}
-        {error && (
-          <span className="flex h-8 max-w-[260px] items-center gap-2 rounded-full border border-coral-400/25 bg-ink-950/70 px-3 text-[11px] text-cream-100/80 backdrop-blur-md">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-coral-400" />
-            <span className="truncate">{error}</span>
-          </span>
-        )}
-      </div>
+      {error && (
+        <div className="absolute right-4 top-4 flex h-8 max-w-[260px] items-center gap-2 rounded-full border border-coral-400/25 bg-ink-950/70 px-3 text-[11px] text-cream-100/80">
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-coral-400" />
+          <span className="truncate">{error}</span>
+        </div>
+      )}
 
       <div className="pointer-events-none absolute inset-0 rounded-[30px] ring-1 ring-inset ring-cream-50/[0.08]" />
     </div>

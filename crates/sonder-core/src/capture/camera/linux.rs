@@ -1,7 +1,7 @@
 //! Linux camera capture through FFmpeg's V4L2 input.
 //!
 //! FFmpeg handles every format V4L2 can expose, so there is no separate
-//! in-process decoder. Capture is capped at 1280x720 and 30 fps while keeping
+//! in-process decoder. Capture is capped at 1280x720 and 24 fps while keeping
 //! the source aspect ratio; the compositor receives packed RGBA frames.
 
 use std::fs;
@@ -20,7 +20,7 @@ use crate::frame::RgbaFrame;
 
 const MAX_WIDTH: f32 = 1280.0;
 const MAX_HEIGHT: f32 = 720.0;
-const OUTPUT_FPS: u32 = 30;
+const OUTPUT_FPS: u32 = 24;
 const PROBE_TIMEOUT: Duration = Duration::from_millis(2500);
 
 #[derive(Clone, Copy)]
@@ -214,7 +214,16 @@ fn pick_capture_attempt(index: u32) -> Option<(V4l2Attempt, u32, u32)> {
 }
 
 /// Capture one camera as an RGBA stream from FFmpeg stdout.
-pub fn capture(slot: &Arc<FrameSlot>, stop: &AtomicBool, device_id: &str) -> Result<()> {
+///
+/// When `target_size` is set (screen + camera PiP mode), FFmpeg scales and
+/// center-crops directly to that final size and runs the filter graph on a
+/// single thread. Camera-only mode keeps the 1280x720 cap.
+pub fn capture(
+    slot: &Arc<FrameSlot>,
+    stop: &AtomicBool,
+    device_id: &str,
+    target_size: Option<(u32, u32)>,
+) -> Result<()> {
     let index: u32 = device_id
         .parse()
         .map_err(|_| anyhow!("camera id '{device_id}' is not a V4L2 device number"))?;
@@ -229,15 +238,30 @@ pub fn capture(slot: &Arc<FrameSlot>, stop: &AtomicBool, device_id: &str) -> Res
         )
     })?;
 
-    let factor = (MAX_WIDTH / src_w as f32)
-        .min(MAX_HEIGHT / src_h as f32)
-        .min(1.0);
-    let out_w = (((src_w as f32 * factor) / 2.0).round().max(1.0) as u32) * 2;
-    let out_h = (((src_h as f32 * factor) / 2.0).round().max(1.0) as u32) * 2;
-    let filter = format!("fps={OUTPUT_FPS},scale={out_w}:{out_h}:flags=bilinear,format=rgba");
+    let (out_w, out_h, filter) = if let Some((target_w, target_h)) = target_size {
+        let filter = format!(
+            "fps={OUTPUT_FPS},scale={target_w}:{target_h}:force_original_aspect_ratio=increase:flags=bilinear,crop={target_w}:{target_h},format=rgba"
+        );
+        (target_w, target_h, filter)
+    } else {
+        let factor = (MAX_WIDTH / src_w as f32)
+            .min(MAX_HEIGHT / src_h as f32)
+            .min(1.0);
+        let out_w = (((src_w as f32 * factor) / 2.0).round().max(1.0) as u32) * 2;
+        let out_h = (((src_h as f32 * factor) / 2.0).round().max(1.0) as u32) * 2;
+        let filter = format!("fps={OUTPUT_FPS},scale={out_w}:{out_h}:flags=bilinear,format=rgba");
+        (out_w, out_h, filter)
+    };
 
     let mut command = Command::new(ffmpeg_binary());
-    command.args(["-hide_banner", "-loglevel", "error", "-nostdin"]);
+    command.args([
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-nostdin",
+        "-filter_threads",
+        "1",
+    ]);
     append_input_args(&mut command, attempt);
     command.args([
         "-i", &path, "-an", "-vf", &filter, "-pix_fmt", "rgba", "-f", "rawvideo", "pipe:1",
@@ -301,7 +325,12 @@ mod tests {
         eprintln!("probing camera {}: {}", first.0, first.1);
         let slot = Arc::new(FrameSlot::new());
         let stop = Arc::new(AtomicBool::new(false));
-        crate::capture::camera::spawn_camera(Arc::clone(&slot), Arc::clone(&stop), first.0.clone());
+        crate::capture::camera::spawn_camera(
+            Arc::clone(&slot),
+            Arc::clone(&stop),
+            first.0.clone(),
+            None,
+        );
 
         let deadline = Instant::now() + Duration::from_secs(8);
         let mut frame = None;

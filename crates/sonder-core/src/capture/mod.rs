@@ -145,7 +145,21 @@ impl CaptureRuntime {
         }
         if let Some(id) = &config.camera_source {
             let slot = Arc::new(FrameSlot::new());
-            camera::spawn_camera(Arc::clone(&slot), Arc::clone(&runtime.stop), id.clone());
+            // In screen + camera layouts the PiP is small, so ask the camera
+            // backend for that final size instead of decoding and piping a
+            // full 1280x720 frame the compositor would immediately shrink.
+            let target = if config.has_screen() {
+                let (width, height) = config.resolution.dimensions();
+                Some(crate::compose::pip_size(width, height))
+            } else {
+                None
+            };
+            camera::spawn_camera(
+                Arc::clone(&slot),
+                Arc::clone(&runtime.stop),
+                id.clone(),
+                target,
+            );
             runtime.camera = Some(slot);
         }
         if let Some(id) = &config.microphone_source {

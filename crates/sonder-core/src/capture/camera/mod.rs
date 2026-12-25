@@ -26,11 +26,16 @@ use nokhwa_backend as backend;
 /// Start the camera worker for an opaque camera id returned by `list_cameras`.
 /// On Linux the id is the V4L2 device number (`/dev/videoN`); elsewhere it is
 /// the nokhwa camera index.
-pub fn spawn_camera(slot: Arc<FrameSlot>, stop: Arc<AtomicBool>, device_id: String) {
+pub fn spawn_camera(
+    slot: Arc<FrameSlot>,
+    stop: Arc<AtomicBool>,
+    device_id: String,
+    target_size: Option<(u32, u32)>,
+) {
     if let Err(error) = thread::Builder::new()
         .name("camera-capture".into())
         .spawn(move || {
-            if let Err(error) = backend::capture(&slot, &stop, &device_id) {
+            if let Err(error) = backend::capture(&slot, &stop, &device_id, target_size) {
                 slot.set_error(format!("Camera capture failed: {error}"));
             }
         })

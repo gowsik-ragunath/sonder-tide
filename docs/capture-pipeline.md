@@ -7,8 +7,8 @@ pipeline deliberately trades features for recording reliability.
 
 | Source | Real implementation | Generated ("Test") implementation |
 |---|---|---|
-| Display | `xcap::Monitor::video_recorder` (Wayland native/portal, X11, ScreenCaptureKit, Windows Graphics Capture/DXGI) | 960x540 animated "screen" scene at 30 fps |
-| Camera | FFmpeg V4L2 only (ADR 0004). Tries MJPEG 1280x720, YUYV 1280x720, any format at 1280x720, then the device's current format; emits RGBA at 30 fps capped at 1280x720 with aspect preserved. Supports YUYV, MJPEG, NV12, YU12/I420, and other FFmpeg-decodable formats | 640x360 animated portrait scene at 30 fps |
+| Display | `xcap::Monitor::video_recorder` (Wayland native/portal, X11, ScreenCaptureKit, Windows Graphics Capture/DXGI) | 960x540 animated "screen" scene at 24 fps |
+| Camera | FFmpeg V4L2 only (ADR 0004). Tries MJPEG 1280x720, YUYV 1280x720, any format at 1280x720, then the device's current format; emits RGBA at 24 fps, and in screen + camera layouts scales and center-crops directly to the PiP size. Camera-only mode caps at 1280x720 with aspect preserved. Supports YUYV, MJPEG, NV12, YU12/I420, and other FFmpeg-decodable formats | 640x360 animated portrait scene at 24 fps |
 | Microphone | `cpal` default input device, downmixed to mono `f32` at the native sample rate | 48 kHz soft two-tone signal with slow swells |
 
 Each configured source gets a worker thread (`capture/screen.rs`, `camera.rs`, `microphone.rs`,
@@ -39,7 +39,7 @@ and the affected source has no first frame.
 ## Engine clock
 
 ```text
-frame tick interval (recording) = 1_000_000_000 / 30 ns = 33.333 ms
+frame tick interval (recording) = 1_000_000_000 / 24 ns = 41.667 ms
 frame tick interval (preview)   = 66 ms (~15 fps)
 ```
 
@@ -54,15 +54,15 @@ timestamps. It runs a single loop:
 3. Preview-only sessions drop stale ticks instead (reset `next_tick` when far behind), because
    preview is disposable. Recording sessions never reset the clock forward: skipping slots is
    what makes a file play faster than real time.
-4. Publish `EngineStatus` at most every 180 ms.
+4. Publish `EngineStatus` at most every 180 ms outside recording and once per second while recording, because the recording UI only shows a seconds timer.
 5. Sleep until the next tick, capped at 8 ms so commands remain responsive.
 
 ### Real-time pacing
 
-The media clock is anchored to wall time even when the machine cannot render or encode 30 fresh
-frames per second. If composition or encoding takes longer than 33.3 ms, the next due tick sends a
+The media clock is anchored to wall time even when the machine cannot render or encode 24 fresh
+frames per second. If composition or encoding takes longer than 41.7 ms, the next due tick sends a
 duplicate of the previous NV12 frame (and the next audio slice) instead of compressing elapsed
-time. Fresh frames resume as soon as the loop catches up. The encoder still receives 30 frames per
+time. Fresh frames resume as soon as the loop catches up. The encoder still receives 24 frames per
 second, so the finished file's duration and playback speed stay correct; the only degradation is
 briefly repeated visual motion under heavy load. A missed tick is never skipped.
 
@@ -175,15 +175,19 @@ Notes:
 - Audio is always encoded, even when no microphone is configured, as a silent AAC track at
   48 kHz stereo. The UI and library mark such recordings as "no microphone" and skip
   transcription.
-- The raw inputs have no timestamps. Sync comes only from the exact 30 fps tick and sample counts.
+- The raw inputs have no timestamps. Sync comes only from the exact 24 fps tick and sample counts.
 
 ### Encoder selection and quality presets
 
-`EncoderSettings::from_config` sets `libx264` unless `SONDER_VIDEO_ENCODER` is set. The planned
-automatic hardware probe (NVENC, QSV, AMF, VideoToolbox) is not implemented. The code path for
-explicit non-x264 encoders uses average/max bitrate instead of CRF, with these targets:
+`EncoderSettings::from_config` probes hardware H.264 encoders first with a short real encode and
+falls back to `libx264` only when none works. Candidates by platform: Linux `h264_nvenc`,
+`h264_qsv`, `h264_vaapi`, `h264_amf`; Windows adds `h264_mf`; macOS uses
+`h264_videotoolbox`. `SONDER_VIDEO_ENCODER` overrides the choice (set `libx264` to force
+software). The result is cached per process and the chosen encoder is logged at session start.
+Hardware encoders use average/max bitrate instead of CRF; VAAPI adds `-vaapi_device` and the
+`format=nv12,hwupload` filter. The bitrate caps are:
 
-All libx264 presets add `-tune zerolatency` to avoid encoder frame buffering. Because 1080p30
+All libx264 presets add `-tune zerolatency` to avoid encoder frame buffering. Because 1080p
 must stay real-time on ordinary desktops, 1080p uses faster presets with slightly higher bitrate
 caps than 720p:
 
@@ -196,15 +200,14 @@ caps than 720p:
 | 1920x1080 | balanced | ultrafast / 24 | 7,500 kbps |
 | 1920x1080 | high | superfast / 21 | 12,000 kbps |
 
-`-bufsize` is twice the max rate. Audio is 160 kbps AAC at 1080p and 128 kbps at 720p. VAAPI is
-not supported by this simple raw-input pipeline because it needs a hardware upload filter; the
-automatic path must not select it.
+`-bufsize` is twice the max rate. Audio is 160 kbps AAC at 1080p and 128 kbps at 720p.
 
 ## Preview stream
 
 - The compositor is always resized to 640x360 and JPEG-encoded at quality 72.
-- Preview-only sessions attempt a preview every tick (about 15 fps). Recording sessions send one
-  every third frame (about 10 fps).
+- Preview-only sessions attempt a preview every tick (about 15 fps). Recording sessions do not
+  generate preview frames at all: the UI hides the preview canvas and the engine skips stage
+  copies, resize, and JPEG encoding on the recording path.
 - Frames are delivered to the Tauri layer through a callback into a Tokio broadcast channel
   (capacity 32), then over `/preview/:session_id?token=...` as binary WebSocket messages. Lagging
   clients skip old frames (`RecvError::Lagged`); there is no per-client queue.
@@ -222,48 +225,42 @@ feeding native-rate samples to the model. One whisper pass covers the whole file
 chunk boundary or overlap to stitch, so word timing is as accurate as whisper.cpp's segment
 timestamps.
 
-## Performance measurements and remaining gaps
+## Performance design and remaining gaps
 
-Measured on the development machine (AMD Ryzen 5 3400G, 8 hardware threads, KDE Wayland,
-FFmpeg 9.1, scrcpy phone camera feeding `/dev/video0` at 1920x1080 and using roughly 43% of one
-core). These are wall-clock measurements from tests, not projections.
+The recording path is designed to stay real-time at 1080p on ordinary desktop hardware:
 
-| Stage (1080p stage, real screen + camera) | Time | Notes |
-|---|---|---|
-| Fresh composite | ~25 ms under normal desktop load, ~17.7 ms isolated | 1920x1080 screen and 1280x720 camera. `fast_image_resize` runs with rayon; shadows are cached; rounded blits are row copies. |
-| NV12 conversion | ~4 to 6 ms | Rayon across 120-row bands on the global pool. |
-| Preview copy on engine thread | ~1.4 ms every third frame | Resize and JPEG (~8 ms) happen on the separate preview worker. |
-| Encoder send | ~1.0 to 1.8 ms average | x264 ultrafast + zerolatency; the encoder runs on its own threads. |
-| Total engine-thread budget | ~27 to 32 ms per fresh frame | Fits the 33.3 ms tick when the machine has headroom. |
-
-Test results:
-
-- `tests/pacing.rs` (synthetic 1080p, screen + camera, Balanced, 3 s): container duration
-  3.00 to 3.05 s against a 3.0 s sleep. Repeated frames ranged from 0 to 6 out of ~90 depending
-  on what else was running. A slow pipeline still produces a 1x file.
-- `tests/real_pacing.rs` (ignored; real display, camera, and microphone, 8 s, temporary folder):
-  241 frames, 241 fresh, 0 repeated; average composite 25.3 ms, NV12 5.9 ms, encoder send 1.0 ms;
-  container 8.05 s against an 8.0 s sleep. The camera published 241 frames. The display published
-  only 24 frames because the desktop was static: KWin/portal screen capture is damage-driven and
-  xcap's shared-memory path is the one that forces a fixed frame cadence. The engine holds the
-  last screen frame and still outputs 30 fps.
-- Before the performance work, with another app also capturing the desktop, composite averaged
-  53.4 ms and 53.6% of frames were repeated. Caching shadows, fast blits/strokes, parallel resize
-  and NV12, the async preview worker, and faster x264 presets removed that bottleneck in the
-  follow-up probes.
+- Recording runs at 24 fps, giving a 41.7 ms budget per frame. Audio slices are derived from the
+  exact same frame index, so 48 kHz audio pulls exactly 2,000 samples per frame.
+- Hardware H.264 encoders are probed with a short real encode at session start and used when
+  available. `libx264` is only the fallback when no hardware encoder works.
+- In screen + camera layouts the camera worker asks FFmpeg to scale and center-crop directly to
+  the PiP size, so the compositor does not resize camera frames per tick.
+- The compositor uses a dedicated two-thread pool for screen resize and NV12 conversion instead
+  of saturating every CPU thread. Shadows are cached, rounded blits are row copies, and border
+  drawing is outline-only.
+- NV12 conversion works on contiguous rows with integer shifts and no per-pixel division or
+  clamping.
+- While recording, the UI hides the preview canvas and all toolbar or decorative chrome, disables
+  animations and backdrop filters, and updates only a seconds timer. The engine emits status once
+  per second during recording instead of every 180 ms and skips preview stage copies and JPEG
+  encoding entirely.
+- The vendored `xcap` copy caps Linux screen capture at 24 fps before decoding, so 60 Hz desktop
+  buffers do not cause extra full-frame allocations and color conversion.
+- If a tick is still late, the engine repeats the previous NV12 frame rather than skipping it, so
+  output remains at 1x speed. `EngineStatus.freshFrames` and `EngineStatus.repeatedFrames` expose
+  how often this happens; the UI does not warn yet.
 
 Caveats:
 
 1. Repeated frames can still rise when the machine is genuinely CPU-starved (several capture and
    encoding apps at once, battery saver, or low-end hardware). Output remains real-time, but
-   repeated frames appear as brief freezes in motion. `EngineStatus.freshFrames` and
-   `EngineStatus.repeatedFrames` expose the ratio for a future UI health indicator; the UI does
-   not warn yet.
+   repeated frames appear as brief freezes in motion.
 2. Real microphone audio timing (pre-roll, microphone latency, sample-rate changes) still needs
-   deliberate verification. The real-capture probe confirms the recording stays real-time with a
-   microphone enabled, not that lip-sync is within a specific tolerance on every device.
+   deliberate verification on real devices; the pipeline guarantees sample counts, not lip-sync
+   tolerance on every device.
 3. Add an encoder health watchdog and actionable warning.
 4. Route finish errors back into immediate salvage and row update instead of waiting for next
    launch recovery.
-5. Probe and select hardware encoders, with explicit logging of the chosen encoder.
-6. Longer real-hardware soak tests and long recordings (60+ minutes) are still required.
+5. Longer real-hardware soak tests and long recordings (60+ minutes) are still required.
+6. Windows and macOS hardware encoders are auto-probed but have not been verified on real
+   hardware.

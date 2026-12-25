@@ -574,3 +574,15 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* While recording, keep the WebView and desktop compositor nearly idle:
+   only the seconds timer changes. Decorative motion, transitions and blur
+   filters are disabled for the whole recorder view. */
+.recording-mode *,
+.recording-mode *::before,
+.recording-mode *::after {
+  animation: none !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}

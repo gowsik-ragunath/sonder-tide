@@ -11,7 +11,7 @@ use crate::frame::RgbaFrame;
 
 pub const DEMO_SCREEN_SIZE: (u32, u32) = (960, 540);
 pub const DEMO_CAMERA_SIZE: (u32, u32) = (640, 360);
-pub const DEMO_FPS: u64 = 30;
+pub const DEMO_FPS: u64 = 24;
 pub const DEMO_AUDIO_RATE: u32 = 48_000;
 
 #[derive(Clone, Copy)]
@@ -509,7 +509,7 @@ pub fn demo_frame(camera: bool, t: f32, width: u32, height: u32) -> RgbaFrame {
     RgbaFrame::new(width, height, data)
 }
 
-/// Spawn a thread that publishes deterministic frames at 30 fps until `stop`
+/// Spawn a thread that publishes deterministic frames at 24 fps until `stop`
 /// becomes true. The thread ends on its own and is intentionally detached.
 pub fn spawn_video_demo(
     slot: Arc<FrameSlot>,

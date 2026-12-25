@@ -50,7 +50,7 @@ fn capture_loop(slot: &Arc<FrameSlot>, stop: &AtomicBool, source_id: &str) -> Re
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     let (recorder, receiver) = {
         let options = VideoRecorderOptions::default()
-            .fps(30)
+            .fps(24)
             .captures_cursor(true)
             .excludes_own_windows(true)
             .channel_capacity(2);

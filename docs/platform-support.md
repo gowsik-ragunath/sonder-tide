@@ -21,25 +21,20 @@ tested.
 
 ## Linux
 
-- Reference development environment: KDE Wayland session with PipeWire, PulseAudio compatibility,
-  a V4L2 camera at `/dev/video0`, WebKitGTK 4.1, GTK 3, and FFmpeg 9.1.
-- Display capture is delegated to `xcap`. On the KDE Wayland development machine, a real
-  full-desktop preview was verified with no custom prompt handling in Sonder Tide; xcap handled
-  the KWin path itself. GNOME/Mutter and xdg-desktop-portal paths remain unverified here. The
-  fallback `list_screens()` always offers an "Entire display" entry when enumeration is empty.
+- Linux support targets Wayland sessions with PipeWire and PulseAudio compatibility, plus X11.
+  Display capture is delegated to `xcap`. KDE Wayland display preview has been verified; GNOME,
+  Mutter, and xdg-desktop-portal paths remain unverified. The fallback `list_screens()` always
+  offers an "Entire display" entry when enumeration is empty.
 - Linux camera capture is FFmpeg over V4L2 only, with no nokhwa code or dependency on Linux
   (ADR 0004). The adapter scans `/dev/video*`, reads labels from sysfs, and uses ffprobe with a
   2.5 s timeout to hide nodes that cannot provide a capture stream. Opening tries input
-  preferences in order: MJPEG 1280x720 at 30 fps, YUYV 1280x720 at 30 fps, any format at
-  1280x720, then the device's current format. FFmpeg outputs RGBA at 30 fps, capped at 1280x720
+  preferences in order: MJPEG 1280x720 at 24 fps, YUYV 1280x720 at 24 fps, any format at
+  1280x720, then the device's current format. FFmpeg outputs RGBA at 24 fps, scaled to the PiP size when a screen is present or capped at 1280x720
   and aspect-preserving.
-- This handles planar YU12/I420 and other formats nokhwa never decoded. Both a YUYV30 test
-  pattern and a live 1920x1080 YU12 virtual camera were verified in the Tauri app. In the
-  development environment there is no physical USB webcam; `lsusb` shows none and the desktop
-  portal reports `IsCameraPresent = false`. An idle output-only `v4l2loopback` node is hidden and
-  the Camera popover shows "No usable camera is detected" with a Rescan button. Starting a virtual
-  camera producer later and pressing Rescan (or reopening the popover, which rescans) makes it
-  selectable.
+- This handles planar YU12/I420 and other formats that older camera libraries did not decode.
+  Idle output-only `v4l2loopback` nodes are hidden and the Camera popover shows "No usable camera
+  is detected" with a Rescan button. Starting a virtual camera producer later and pressing Rescan
+  (or reopening the popover, which rescans) makes it selectable.
 - Windows and macOS still use nokhwa. Moving them to FFmpeg requires parsing DirectShow
   (`-list_devices true -f dshow -i dummy`) and AVFoundation (`-list_devices true -f avfoundation
   -i ""`) device lists, handling names with special characters, and verifying camera permission

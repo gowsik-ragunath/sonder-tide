@@ -41,7 +41,7 @@ See [ADR 0001](adr/0001-native-rust-capture-engine.md) and
   can open as a capture stream; idle output-only loopback sinks are hidden. Opening a camera tries
   FFmpeg input preferences in order (MJPEG 1280x720, YUYV 1280x720, any format 1280x720, then the
   device's current format) using an ffprobe preflight with a 2.5 s timeout. The first successful
-  attempt is used for capture; FFmpeg emits RGBA at 30 fps, aspect preserved, capped at 1280x720.
+  attempt is used for capture; FFmpeg emits RGBA at 24 fps, scaled and center-cropped to the PiP size when a screen is present, or capped at 1280x720 in camera-only mode.
   Windows and macOS keep the nokhwa adapter (`nokhwa_backend.rs`) until FFmpeg device enumeration
   for DirectShow and AVFoundation can be verified on real hardware; nokhwa is not a Linux
   dependency.
@@ -86,9 +86,10 @@ The session loop handles commands through an mpsc receiver between ticks. A sing
 3. if recording, sends the NV12 stage to FFmpeg and pulls exactly the next slice of microphone
    samples for that frame index, padding with silence if the microphone is late.
 
-The engine emits `EngineStatus` snapshots at roughly 180 ms intervals and on phase changes. The
-Tauri shell maps them to the `engine://status` event. `elapsed_ms` is derived from frames sent at
-30 fps, not wall-clock time, so the timer matches the encoded file even when the machine is slow.
+The engine emits `EngineStatus` snapshots at roughly 180 ms intervals outside recording and once
+per second while recording, and on phase changes. The Tauri shell maps them to the
+`engine://status` event. `elapsed_ms` is derived from frames sent at 24 fps, not wall-clock time,
+so the timer matches the encoded file even when the machine is slow.
 
 The frontend state machine lives in `src/features/recorder/useRecorderController.ts`:
 
@@ -196,10 +197,10 @@ broadcast channel's small ring.
 ### Recording
 
 ```text
-engine tick (30 fps)
+engine tick (24 fps)
   screen + camera -> composite -> RGBA stage -> NV12 -> video TCP writer -> FFmpeg -> recording.part.mp4
   audio ring -> exact sample slice -> f32le -> audio TCP writer -> FFmpeg
-  every 3rd tick -> preview JPEG (10 fps)
+  recording hides preview: no preview JPEG or stage copy
 ```
 
 After the last frame and sample are sent, `stop_recording` closes both TCP writers, waits for
@@ -231,7 +232,7 @@ take and retry from the transcript panel.
 
 ## Known limitations and pending work
 
-- Detection worker/UI, automatic hardware encoder probing, thumbnails for recovered recordings,
+- Detection worker/UI, thumbnails for recovered recordings,
   pre-roll buffering before the first encoded tick, and clean shutdown of active capture when the
   window closes are still to do.
 - SQLite schema creation uses `CREATE TABLE IF NOT EXISTS` for a fresh database. There is no

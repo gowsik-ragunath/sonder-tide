@@ -107,7 +107,7 @@ function createMockBridge(): AppBridge {
       durationMs: 102_000,
       width: 1920,
       height: 1080,
-      fps: 30,
+      fps: 24,
       hasMicrophone: true,
       usedDemo: true,
       status: "ready",
@@ -128,7 +128,7 @@ function createMockBridge(): AppBridge {
       durationMs: 258_000,
       width: 1920,
       height: 1080,
-      fps: 30,
+      fps: 24,
       hasMicrophone: true,
       usedDemo: true,
       status: "ready",
@@ -149,7 +149,7 @@ function createMockBridge(): AppBridge {
       durationMs: 37_000,
       width: 1280,
       height: 720,
-      fps: 30,
+      fps: 24,
       hasMicrophone: false,
       usedDemo: true,
       status: "ready",
@@ -210,7 +210,7 @@ function createMockBridge(): AppBridge {
   const statusFor = (phase: EngineStatus["phase"], overrides: Partial<EngineStatus> = {}) => {
     if (!session) return null;
     const elapsed = session.recordingId ? Date.now() - session.startedAt : 0;
-    const frames = Math.floor(elapsed / 33.34);
+    const frames = Math.floor(elapsed / (1000 / 24));
     const base: EngineStatus = {
       sessionId: session.id,
       phase,
@@ -337,7 +337,7 @@ function createMockBridge(): AppBridge {
         durationMs: 0,
         width,
         height,
-        fps: 30,
+        fps: 24,
         hasMicrophone: Boolean(config.microphoneSource),
         usedDemo: true,
         status: "recording",

@@ -17,7 +17,7 @@ The visual identity uses the Color Hunt palette #09251c (deep green), #a55704 (b
 | Platforms | Windows, macOS, and Linux must record reliably in v1. |
 | Audio | Microphone only. No system or desktop audio. |
 | Captions | Final-only. No provisional or live transcription during recording. |
-| Output | H.264/AAC MP4, 720p or 1080p at 30 fps. |
+| Output | H.264/AAC MP4, 720p or 1080p at 24 fps. |
 | Capture | Native Rust capture and composition. The WebView is not the capture engine. |
 | Encoding | FFmpeg sidecar receives raw video and PCM while recording and writes a fragmented MP4. |
 | Transcription | whisper.cpp sidecar runs once after the video is assembled. |
@@ -81,8 +81,9 @@ Audio timeline ─> 48 kHz mono f32 ──────────────�
   Loopback TCP is used instead of named pipes because it behaves the same on all three systems.
 - Input is continuous and timestamp-free. Sync comes from the timeline producing exact video
   frame and audio sample counts, not from wall-clock arrival.
-- Video encoder selection prefers hardware H.264 (NVENC, QuickTime, AMF, QSV, VAAPI) and falls
-  back to libx264. The first build defaults to libx264 unless a backend is explicitly selected.
+- Video encoder selection probes hardware H.264 encoders (NVENC, QSV, VAAPI, AMF, VideoToolbox,
+  Media Foundation) with a short real encode and falls back to libx264 only when none works.
+  `SONDER_VIDEO_ENCODER` overrides the choice; set `libx264` to force software.
 - FFmpeg writes `recording.part.mp4` with `frag_keyframe+empty_moov+default_base_moof`.
 - On stop, FFmpeg exits, then a stream-copy remux produces `video.mp4` with faststart enabled.
 - On startup, interrupted `recording.part.mp4` files are remuxed for recovery.
@@ -180,19 +181,17 @@ and mobile.
 - 2026-12-25: Engine, library, transcript module, Tauri shell, loopback server, and React UI
   implemented. Round 1: all core tests pass, UI type-checks and builds, browser mock reviewed
   with Playwright screenshots, and Tauri dev build compiled and ran.
-- 2026-12-25: Real app checks on KDE Wayland (Linux): generated-source preview and recording;
-  real display preview through xcap (screen only and screen with camera PiP); real camera preview
-  through nokhwa via an ffmpeg test pattern on v4l2loopback; whisper.cpp transcript and captioned
-  MP4 from a real take; real library delete. Found and fixed camera format selection when MJPEG
-  is absent. Encoder logs are now removed during finalize and kept on encoder failure for
-  recovery. Added real-speech transcription integration test (JFK fixture). App data was cleaned
-  via the real UI (0 recordings).
+- 2026-12-25: Initial Linux verification: generated-source preview and recording, display preview
+  through xcap (screen only and screen with camera PiP), camera preview, whisper.cpp transcript
+  and captioned MP4, and library delete. Fixed camera format selection when MJPEG is absent.
+  Encoder logs are removed during finalize and kept on encoder failure for recovery. Added the
+  real-speech transcription integration test (JFK fixture).
 - Camera follow-up: Linux camera capture was consolidated onto FFmpeg/V4L2 only and nokhwa was
   removed from the Linux dependency graph (ADR 0004). Enumeration scans `/dev/video*` with
   sysfs names and an ffprobe capture check; opening tries MJPEG, YUYV, any 1280x720, then the
-  device default, and reads RGBA frames from FFmpeg stdout. Verified with a live 1920x1080 YU12
-  virtual camera via the ignored live-camera test and a real Tauri preview. Windows/macOS keep
-  the nokhwa backend until FFmpeg DirectShow/AVFoundation enumeration can be tested.
+  device default, and reads RGBA frames from FFmpeg stdout. Verified with virtual YUYV and YU12
+  camera feeds and a real Tauri preview. Windows/macOS keep the nokhwa backend until FFmpeg
+  DirectShow/AVFoundation enumeration can be tested.
 - Real-time pacing fix: a user take played at roughly 2x. The 1080p Balanced pipeline was
   CPU-bound (shadow/border/blend work every frame, scalar NV12 conversion, slow x264 preset) and
   the engine skipped late ticks, shrinking the encoded duration relative to wall time. Fixes:
@@ -201,11 +200,13 @@ and mobile.
   tick reaches the encoder. Added `tests/pacing.rs`; 3 s of 1080p wall time now produces a ~3.0 s
   container.
 - Added Open folder (library deck, grid, preview; `reveal_recording`) and a performance pass:
-  async preview worker, rayon resizing/NV12, fresh/repeated frame metrics, and a real-source
-  pacing probe. Real 1080p screen + camera + mic probe after the pass: 241/241 fresh frames,
-  0 repeats, composite 25.3 ms, NV12 5.9 ms, send 1.0 ms. Under concurrent app load before the
-  pass: 53.6% repeats and 53.4 ms composite. UI health warning and longer soak tests remain.
+  async preview worker, fresh/repeated frame metrics, and a manual real-source pacing probe.
+  UI health warning and longer soak tests remain.
+- 0.1.1 performance pass: switched recording to 24 fps end to end, added hardware H.264
+  auto-probing with libx264 fallback, captured camera frames directly at PiP size, capped the
+  compositor pool at two threads, optimized NV12 conversion, vendored xcap with a 24 fps source
+  cap, and made the recording UI static with only a 1 Hz timer. Heavy pacing and transcription
+  checks are manual ignored probes so the default test suite stays lightweight.
 - Remaining before v1 can ship: real microphone capture verification, real-device recording on
-  each OS and permission flows, detection milestone, hardware encoder auto-probing, encoder
-  collapse watchdog, close-window confirmation, packaging/signing, CI, and shareable copies of
-  installers.
+  each OS and permission flows, detection milestone, encoder collapse watchdog, close-window
+  confirmation, packaging/signing, CI, and shareable copies of installers.

@@ -27,7 +27,7 @@ bun run app:dev             # Tauri desktop app
 bun run app:build           # packaged Tauri build
 bun run check               # tsc --noEmit
 bun run build               # TypeScript check + Vite production build
-cargo test -p sonder-core   # unit, demo, recovery, pacing, and real-speech transcription tests
+cargo test -p sonder-core   # fast unit tests plus demo and recovery integration tests
 cargo check -p sonder-tide  # Tauri shell compile check
 bash scripts/setup-whisper.sh   # pinned whisper.cpp CLI + base model into .tools/
 ```
@@ -35,7 +35,7 @@ bash scripts/setup-whisper.sh   # pinned whisper.cpp CLI + base model into .tool
 Useful environment variables:
 
 - `SONDER_FFMPEG`: FFmpeg binary path (default `ffmpeg` on `PATH`)
-- `SONDER_VIDEO_ENCODER`: override H.264 encoder (default `libx264`; hardware names accepted)
+- `SONDER_VIDEO_ENCODER`: override H.264 encoder (default: auto-probed hardware, then `libx264`)
 - `SONDER_WHISPER_BIN`, `SONDER_WHISPER_MODEL`: explicit whisper.cpp paths
 
 ## Non-negotiable invariants
@@ -108,8 +108,10 @@ stop and write an ADR or ask.
 
 - Face/object detection worker and UI are not implemented. `OverlayBox` drawing exists in the
   compositor as the rendering hook. The `detection` config flag is reserved and currently unused.
-- Encoder default is `libx264`; hardware encoders can be forced with `SONDER_VIDEO_ENCODER` but
-  automatic probing/fallback is pending.
+- Hardware H.264 auto-probing covers VAAPI, NVENC, QSV, AMF, VideoToolbox, and Media
+  Foundation, falling back to `libx264`. Only VAAPI on Linux is verified on real hardware here;
+  the other paths still need per-OS verification. Set `SONDER_VIDEO_ENCODER=libx264` to force
+  software.
 - Real capture hardware: Linux display and camera previews are verified in the running app
   (`xcap` for display, FFmpeg/V4L2 only for every camera, no nokhwa on Linux). Camera feeds were
   virtual (YUYV and YU12), not a physical webcam. Real microphone capture and real desktop
@@ -129,7 +131,8 @@ version in the root `Cargo.toml`, and `src-tauri/tauri.conf.json`. Update `Cargo
 
 ## Definition of done for engine changes
 
-- `cargo test -p sonder-core` passes (FFmpeg integration test runs when `ffmpeg`/`ffprobe` exist).
+- `cargo test -p sonder-core` passes (fast unit tests plus demo/recovery; heavy pacing and
+  transcription probes are ignored by default and run manually with `--ignored`).
 - `bun run check` and `bun run build` pass for UI or contract changes.
 - A new or changed invariant is documented in `docs/`, not only in code comments.
 - If you add a table column or status value: update the schema migration path (currently

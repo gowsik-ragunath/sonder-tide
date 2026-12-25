@@ -18,7 +18,7 @@ The writers copy chunks from bounded `sync_channel`s: capacity 3 for video and 8
 Audio chunks are flushed after each write.
 
 Backpressure is intentional: when FFmpeg is slow, `send_video` blocks the engine tick instead of
-dropping frames. This preserves the exact 30 fps and sample-count timeline at the cost of capture
+dropping frames. This preserves the exact 24 fps and sample-count timeline at the cost of capture
 freshness. Failure/timeout paths leave the fragmented part file for recovery.
 
 ## Consequences

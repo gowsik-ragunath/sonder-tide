@@ -68,7 +68,7 @@ The API exposes `Recording` with camelCase fields:
 | `id` | string | also the folder name |
 | `title` | string | user renameable, max 160 chars, default `Recording · <Mon day, HH:MM>` |
 | `createdAt`, `updatedAt` | ISO string | UTC |
-| `durationMs` | number | from frames sent at 30 fps; 0 for a recovered file until re-probed |
+| `durationMs` | number | from frames sent at 24 fps; 0 for a recovered file until re-probed |
 | `width`, `height`, `fps` | number | output stage metadata |
 | `hasMicrophone` | boolean | whether a microphone was enabled for the take |
 | `usedDemo` | boolean | generated test sources were used |

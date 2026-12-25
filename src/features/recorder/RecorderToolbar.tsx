@@ -301,7 +301,7 @@ export function RecorderToolbar({ controller, devices }: ToolbarProps) {
                 />
               </div>
               <div className="mt-4 rounded-2xl border border-white/[0.07] bg-black/15 px-3.5 py-3 text-[12px] leading-relaxed text-cream-200/60">
-                MP4 with H.264 video and AAC audio, encoded while you record. Output is 30 fps;
+                MP4 with H.264 video and AAC audio, encoded while you record. Output is 24 fps;
                 transcription language is detected automatically.
               </div>
             </Popover>

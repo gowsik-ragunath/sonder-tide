@@ -32,6 +32,7 @@ fn demo_config() -> RecordingConfig {
 }
 
 #[test]
+#[ignore = "manual transcription integration; requires whisper.cpp and a model"]
 fn real_speech_is_transcribed_and_soft_muxed_when_whisper_is_installed() {
     let temp = tempfile::tempdir().unwrap();
     let tools = ToolPaths::discover(temp.path(), &[]);

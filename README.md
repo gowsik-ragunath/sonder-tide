@@ -50,9 +50,10 @@ Verified end-to-end on Linux (KDE Wayland) during the first build session:
   public-domain JFK sample from whisper.cpp.
 
 Not implemented or not yet verified: ONNX face/object detection worker and its UI (detection
-boxes can already be drawn by the compositor), automatic hardware encoder selection, verified
-microphone capture, verified real-device recording on Windows and macOS, signed installers, CI,
-and a clean close-window confirmation during recording. See
+boxes can already be drawn by the compositor), verified microphone capture, verified real-device
+recording on Windows and macOS, signed installers, CI, and a clean close-window confirmation
+during recording. Hardware H.264 encoders are auto-probed with libx264 fallback (VAAPI verified
+on Linux; NVENC, QSV, AMF, VideoToolbox, and Media Foundation paths are ready but unverified). See
 [docs/plans/v1-build-plan.md](docs/plans/v1-build-plan.md) and
 [docs/platform-support.md](docs/platform-support.md) for details.
 

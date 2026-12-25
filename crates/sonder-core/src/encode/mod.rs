@@ -11,6 +11,7 @@ use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
+use std::sync::OnceLock;
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -27,8 +28,9 @@ pub struct EncoderSettings {
     pub audio_rate: u32,
     /// Binary name/path. Overridable with `SONDER_FFMPEG`.
     pub ffmpeg: PathBuf,
-    /// `None` selects the safe default. A name like `h264_nvenc` requests a
-    /// specific FFmpeg encoder and is only used when explicitly configured.
+    /// `None` selects the software fallback (`libx264`). `from_config` probes
+    /// available hardware encoders first and falls back to software only when
+    /// no hardware encoder can actually run on this machine.
     pub video_encoder: Option<String>,
 }
 
@@ -38,12 +40,17 @@ impl EncoderSettings {
         let ffmpeg = std::env::var_os("SONDER_FFMPEG")
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("ffmpeg"));
-        let video_encoder =
-            config_encoder_override().or_else(|| std::env::var("SONDER_VIDEO_ENCODER").ok());
+        let video_encoder = config_encoder_override()
+            .or_else(|| {
+                std::env::var("SONDER_VIDEO_ENCODER")
+                    .ok()
+                    .filter(|value| !value.is_empty() && value != "auto")
+            })
+            .or_else(|| detect_hardware_encoder(&ffmpeg));
         Self {
             width,
             height,
-            fps: 30,
+            fps: 24,
             quality: config.quality,
             audio_rate: if audio_rate == 0 { 48_000 } else { audio_rate },
             ffmpeg,
@@ -56,6 +63,138 @@ fn config_encoder_override() -> Option<String> {
     // Reserved for a future per-recording encoder preference. Environment
     // configuration keeps the first build simple while still testable.
     None
+}
+
+/// Hardware H.264 encoders to try in order for the current platform. FFmpeg
+/// builds vary by OS and vendor, so every candidate is probed with a tiny real
+/// encode before it is trusted. Software `libx264` is the final fallback.
+fn hardware_candidates() -> &'static [&'static str] {
+    #[cfg(target_os = "linux")]
+    {
+        &["h264_nvenc", "h264_qsv", "h264_vaapi", "h264_amf"]
+    }
+    #[cfg(target_os = "windows")]
+    {
+        &["h264_nvenc", "h264_qsv", "h264_amf", "h264_mf"]
+    }
+    #[cfg(target_os = "macos")]
+    {
+        &["h264_videotoolbox"]
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
+    {
+        &[]
+    }
+}
+
+fn detect_hardware_encoder(ffmpeg: &Path) -> Option<String> {
+    static DETECTED: OnceLock<Option<String>> = OnceLock::new();
+    DETECTED
+        .get_or_init(|| {
+            for candidate in hardware_candidates() {
+                if probe_encoder(ffmpeg, candidate) {
+                    return Some((*candidate).to_string());
+                }
+            }
+            None
+        })
+        .clone()
+}
+
+/// First usable VAAPI render node, overridable with `SONDER_VAAPI_DEVICE`.
+fn vaapi_device() -> Option<String> {
+    if let Some(explicit) = std::env::var_os("SONDER_VAAPI_DEVICE") {
+        return Some(explicit.to_string_lossy().into_owned());
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let entries = std::fs::read_dir("/dev/dri").ok()?;
+        let mut names: Vec<String> = entries
+            .flatten()
+            .filter_map(|entry| entry.file_name().into_string().ok())
+            .filter(|name| name.starts_with("renderD"))
+            .collect();
+        names.sort();
+        if let Some(name) = names.into_iter().next() {
+            return Some(format!("/dev/dri/{name}"));
+        }
+    }
+    None
+}
+
+/// Run a short real encode with the exact encoder options used for recording.
+/// A candidate that fails here (missing driver, unsupported option, busy GPU)
+/// is skipped so recording never starts with a broken encoder.
+fn probe_encoder(ffmpeg: &Path, encoder: &str) -> bool {
+    let mut args: Vec<String> = vec![
+        "-hide_banner".into(),
+        "-loglevel".into(),
+        "error".into(),
+        "-nostdin".into(),
+    ];
+    let vaapi = encoder == "h264_vaapi";
+    if vaapi {
+        let Some(device) = vaapi_device() else {
+            return false;
+        };
+        args.extend(["-vaapi_device".into(), device]);
+    }
+    args.extend([
+        "-f".into(),
+        "lavfi".into(),
+        "-i".into(),
+        "color=c=black:s=256x144:r=30:d=0.3".into(),
+    ]);
+    if vaapi {
+        args.extend(["-vf".into(), "format=nv12,hwupload".into()]);
+    }
+    args.extend([
+        "-frames:v".into(),
+        "6".into(),
+        "-c:v".into(),
+        encoder.into(),
+    ]);
+    args.extend(hardware_rate_args(1280, Quality::Balanced));
+    args.extend([
+        "-g".into(),
+        "60".into(),
+        "-f".into(),
+        "null".into(),
+        "-".into(),
+    ]);
+    Command::new(ffmpeg)
+        .args(&args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map(|status| status.success())
+        .unwrap_or(false)
+}
+
+fn maxrate_kbps(width: u32, quality: Quality) -> u32 {
+    match (width >= 1600, quality) {
+        (false, Quality::Compact) => 1_600,
+        (false, Quality::Balanced) => 3_200,
+        (false, Quality::High) => 5_000,
+        (true, Quality::Compact) => 4_200,
+        (true, Quality::Balanced) => 7_500,
+        (true, Quality::High) => 12_000,
+    }
+}
+
+/// Bitrate controls shared by hardware encoders. Keeping these generic avoids
+/// vendor-specific private options that differ between FFmpeg versions.
+fn hardware_rate_args(width: u32, quality: Quality) -> Vec<String> {
+    let maxrate = maxrate_kbps(width, quality);
+    vec![
+        "-b:v".to_string(),
+        format!("{}k", maxrate / 2),
+        "-maxrate".to_string(),
+        format!("{maxrate}k"),
+        "-bufsize".to_string(),
+        format!("{}k", maxrate * 2),
+    ]
 }
 
 pub struct FfmpegEncoder {
@@ -84,6 +223,7 @@ impl FfmpegEncoder {
         let audio_port = audio_listener.local_addr()?.port();
 
         let args = build_args(part_path, settings, video_port, audio_port);
+        eprintln!("[sonder] video encoder: {}", encoder_name(settings));
         let mut command = Command::new(&settings.ffmpeg);
         command
             .args(&args)
@@ -274,12 +414,21 @@ fn build_args(
     audio_port: u16,
 ) -> Vec<String> {
     let encoder = encoder_name(settings);
+    let is_vaapi = encoder == "h264_vaapi";
     let mut args: Vec<String> = vec![
         "-hide_banner".into(),
         "-loglevel".into(),
         "warning".into(),
         "-nostdin".into(),
         "-y".into(),
+    ];
+    if is_vaapi {
+        // Without a render node FFmpeg would fail; fall back to the device
+        // name only when the caller explicitly selected VAAPI via env.
+        let device = vaapi_device().unwrap_or_else(|| "/dev/dri/renderD128".to_string());
+        args.extend(["-vaapi_device".into(), device]);
+    }
+    args.extend([
         "-f".into(),
         "rawvideo".into(),
         "-pix_fmt".into(),
@@ -304,16 +453,9 @@ fn build_args(
         "1:a:0".into(),
         "-c:v".into(),
         encoder.clone(),
-    ];
+    ]);
 
-    let maxrate_kbps = match (settings.width >= 1600, settings.quality) {
-        (false, Quality::Compact) => 1_600,
-        (false, Quality::Balanced) => 3_200,
-        (false, Quality::High) => 5_000,
-        (true, Quality::Compact) => 4_200,
-        (true, Quality::Balanced) => 7_500,
-        (true, Quality::High) => 12_000,
-    };
+    let maxrate_kbps = maxrate_kbps(settings.width, settings.quality);
 
     if encoder == "libx264" {
         // 1080p30 has to keep up with wall-clock time on ordinary desktops.
@@ -342,29 +484,29 @@ fn build_args(
             "high".to_string(),
         ]);
     } else {
-        // Generic bitrate mode for hardware encoders (NVENC, QSV, AMF,
-        // VideoToolbox). VAAPI needs a hardware upload filter and is not
-        // enabled by the automatic path.
-        args.extend([
-            "-b:v".to_string(),
-            format!("{}k", maxrate_kbps / 2),
-            "-maxrate".to_string(),
-            format!("{maxrate_kbps}k"),
-            "-bufsize".to_string(),
-            format!("{}k", maxrate_kbps * 2),
-        ]);
+        // Hardware H.264 encoders accept software NV12 frames directly, except
+        // VAAPI which requires a hardware upload filter. Bitrate controls stay
+        // generic so the same path works across vendors and FFmpeg versions.
+        if is_vaapi {
+            args.extend(["-vf".to_string(), "format=nv12,hwupload".to_string()]);
+        }
+        args.extend(hardware_rate_args(settings.width, settings.quality));
     }
 
     let gop = (settings.fps * 2).to_string();
+    if !is_vaapi {
+        args.extend(["-pix_fmt".to_string(), "yuv420p".to_string()]);
+    }
     args.extend([
-        "-pix_fmt".to_string(),
-        "yuv420p".to_string(),
         "-g".to_string(),
         gop.clone(),
         "-keyint_min".to_string(),
         gop,
-        "-sc_threshold".to_string(),
-        "0".to_string(),
+    ]);
+    if encoder == "libx264" {
+        args.extend(["-sc_threshold".to_string(), "0".to_string()]);
+    }
+    args.extend([
         "-c:a".to_string(),
         "aac".to_string(),
         "-b:a".to_string(),
