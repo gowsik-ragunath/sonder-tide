@@ -160,13 +160,19 @@ SQLite at `<app data>/library.db` (WAL mode, bundled rusqlite). Media folders li
 Final-only. A job extracts 16 kHz WAV from `video.mp4`, invokes whisper.cpp once on the full
 track, parses `-oj` JSON (`transcription[].offsets.from/to` with timestamp fallback), writes
 `transcript.json` and `captions.vtt`, and soft-muxes `video.captioned.mp4`. Errors are stored on
-the row (`transcript_status = error`, `transcript_error`) and the video stays playable. The Tauri
-layer deduplicates in-flight jobs by recording id and schedules work on a blocking thread pool.
+the row (`transcript_status = error`, `transcript_error`) and the video stays playable.
+
+Transcription uses a quantized multilingual base model (`ggml-base-q5_1.bin`) by default, with
+larger and smaller models still discoverable. Decoding uses greedy settings (`-bs 1 -bo 1`) for
+speed, and threads are capped at four. The spoken language defaults to `auto`; choosing a
+specific language in the recorder toolbar skips whisper's language-detection pass.
+`SONDER_WHISPER_LANGUAGE` overrides both. The Tauri layer deduplicates jobs by recording id and
+feeds a single FIFO worker thread, so only one whisper process runs at a time.
 
 ### Tauri shell (`src-tauri/src/`)
 
 - `lib.rs`: setup, state construction, recovery pass, generated command list, one window.
-- `commands.rs`: 12 thin commands, event emission, transcription scheduling.
+- `commands.rs`: 12 thin commands, event emission, transcription queue submission.
 - `server.rs`: Axum server on an ephemeral 127.0.0.1 port. `/health`, `/preview/:session`
   WebSocket (binary JPEG frames, subscription filtered by session id), and `/media/:id/:asset`
   with manual single-range support. Every request checks the per-run token before doing work.

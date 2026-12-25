@@ -196,7 +196,7 @@ impl Recorder {
 
     /// Final-only transcription. Safe to call again as a retry. The returned
     /// error is also persisted on the recording row so the UI can explain it.
-    pub fn transcribe_recording(&self, id: &str) -> Result<Recording> {
+    pub fn transcribe_recording(&self, id: &str, language: Option<&str>) -> Result<Recording> {
         let recording = self.library.get(id)?;
         if !recording.has_video {
             bail!("The recording does not have a video to transcribe yet.");
@@ -206,7 +206,7 @@ impl Recorder {
         }
 
         self.library.set_transcript_running(id)?;
-        let result = self.run_transcription(&recording);
+        let result = self.run_transcription(&recording, language);
         match result {
             Ok(recording) => Ok(recording),
             Err(error) => {
@@ -217,7 +217,11 @@ impl Recorder {
         }
     }
 
-    fn run_transcription(&self, recording: &Recording) -> Result<Recording> {
+    fn run_transcription(
+        &self,
+        recording: &Recording,
+        language: Option<&str>,
+    ) -> Result<Recording> {
         if !self.tools.transcription_ready() {
             bail!(
                 "Transcription tools are not installed yet. Run scripts/setup-whisper.sh, then retry transcription."
@@ -231,14 +235,30 @@ impl Recorder {
         let result = (|| -> Result<Recording> {
             encode::extract_transcription_audio(&self.tools.ffmpeg, &video, &wav)
                 .context("prepare audio for transcription")?;
-            let threads = std::thread::available_parallelism()
+            let threads = (std::thread::available_parallelism()
                 .map(|n| n.get())
                 .unwrap_or(4)
-                .clamp(1, 8)
-                / 2;
-            let threads = threads.clamp(1, 8);
-            let transcript =
-                transcript::run_whisper(&self.tools, &wav, &raw_prefix, None, threads)?;
+                / 2)
+            .clamp(1, 4);
+            // Explicit environment override wins, then the UI language choice.
+            // "auto" or an empty value means whisper should detect the language.
+            let env_language = std::env::var("SONDER_WHISPER_LANGUAGE")
+                .ok()
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty() && !value.eq_ignore_ascii_case("auto"));
+            let requested = env_language.or_else(|| {
+                language
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty() && !value.eq_ignore_ascii_case("auto"))
+                    .map(str::to_string)
+            });
+            let transcript = transcript::run_whisper(
+                &self.tools,
+                &wav,
+                &raw_prefix,
+                requested.as_deref(),
+                threads,
+            )?;
 
             let transcript_path = dir.join(TRANSCRIPT_FILE);
             fs::write(

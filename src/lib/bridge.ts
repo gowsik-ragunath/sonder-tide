@@ -32,13 +32,15 @@ function createTauriBridge(): AppBridge {
     preparePreview: (config) => invoke<PreviewInfo>("prepare_preview", { config }),
     cancelPreview: (sessionId) => invoke<void>("cancel_preview", { sessionId }),
     beginRecording: (sessionId) => invoke<Recording>("begin_recording", { sessionId }),
-    stopRecording: (sessionId) => invoke<Recording>("stop_recording", { sessionId }),
+    stopRecording: (sessionId, language) =>
+      invoke<Recording>("stop_recording", { sessionId, language }),
     listRecordings: () => invoke<Recording[]>("list_recordings"),
     getRecording: (id) => invoke<RecordingDetail>("get_recording", { id }),
     renameRecording: (id, title) => invoke<Recording>("rename_recording", { id, title }),
     deleteRecording: (id) => invoke<void>("delete_recording", { id }),
     revealRecording: (id) => invoke<void>("reveal_recording", { id }),
-    retryTranscription: (id) => invoke<void>("retry_transcription", { id }),
+    retryTranscription: (id, language) =>
+      invoke<void>("retry_transcription", { id, language }),
     getMediaUrl: (id, asset) => invoke<string>("get_media_url", { id, asset }),
     getAppInfo: () => invoke<AppInfo>("get_app_info"),
     onEngineStatus: async (handler) => {
@@ -363,7 +365,7 @@ function createMockBridge(): AppBridge {
       session.recordTimer = window.setInterval(tick, 100);
       return { ...created };
     },
-    async stopRecording(sessionId) {
+    async stopRecording(sessionId, _language) {
       if (!session || session.id !== sessionId || !session.recordingId) {
         throw new Error("The session is not recording.");
       }
@@ -424,7 +426,7 @@ function createMockBridge(): AppBridge {
       // The browser mock has no folder to open. The UI shows an explanatory
       // notice instead of calling this in mock mode.
     },
-    async retryTranscription(id) {
+    async retryTranscription(id, _language) {
       const recording = recordings.find((item) => item.id === id);
       if (!recording) throw new Error("Recording not found");
       patchRecording(id, { transcriptStatus: "running", transcriptError: null });
@@ -437,7 +439,7 @@ function createMockBridge(): AppBridge {
     },
     async getAppInfo() {
       return {
-        version: "0.1.0 · browser preview",
+        version: "0.1.2 · browser preview",
         platform: "mock",
         dataDir: "Browser mock library",
         whisperBinFound: true,

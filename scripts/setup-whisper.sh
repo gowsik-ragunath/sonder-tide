@@ -13,9 +13,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WHISPER_RELEASE="b5907"
 WHISPER_BIN_URL="https://github.com/ggml-org/whisper.cpp/releases/download/${WHISPER_RELEASE}/whisper-bin-ubuntu-x64.tar.gz"
 WHISPER_BIN_SHA="a6199027fe5b4239c84171d2bca4c0ff44ec86a515494d5a39b237b212d429bd"
-MODEL_NAME="ggml-base.bin"
+MODEL_NAME="ggml-base-q5_1.bin"
 MODEL_URL="https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${MODEL_NAME}"
-MODEL_SHA="60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
+MODEL_SHA="422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
 
 TOOLS_DIR="${ROOT}/.tools"
 WHISPER_DIR="${TOOLS_DIR}/whisper"
@@ -58,7 +58,7 @@ MODEL_PATH="${MODEL_DIR}/${MODEL_NAME}"
 if [[ -f "${MODEL_PATH}" ]] && [[ "$(sha256_of "${MODEL_PATH}")" == "${MODEL_SHA}" ]]; then
   echo "  model ${MODEL_NAME} already installed"
 else
-  download_checked "${MODEL_URL}" "${MODEL_PATH}" "${MODEL_SHA}" "${MODEL_NAME} (about 142 MB)"
+  download_checked "${MODEL_URL}" "${MODEL_PATH}" "${MODEL_SHA}" "${MODEL_NAME} (about 57 MB)"
 fi
 
 OS="$(uname -s)"

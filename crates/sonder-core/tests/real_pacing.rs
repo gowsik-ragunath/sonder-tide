@@ -47,6 +47,7 @@ fn real_screen_camera_microphone_pacing() {
         quality: Quality::Balanced,
         pip_corner: PipCorner::BottomRight,
         detection: false,
+        transcription_language: None,
     };
 
     let temp = tempfile::tempdir().unwrap();

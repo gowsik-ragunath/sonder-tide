@@ -207,6 +207,12 @@ and mobile.
   compositor pool at two threads, optimized NV12 conversion, vendored xcap with a 24 fps source
   cap, and made the recording UI static with only a 1 Hz timer. Heavy pacing and transcription
   checks are manual ignored probes so the default test suite stays lightweight.
+- 0.1.2 transcription and build pass: setup scripts download the quantized `ggml-base-q5_1.bin`
+  model with a pinned checksum; model discovery prefers quantized files; whisper uses greedy
+  decoding and a 4-thread cap; the recorder toolbar has a persisted spoken-language selector that
+  skips auto-detection when set; Tauri queues transcription jobs to one FIFO worker thread.
+  Cargo profiles use line-table debug info, targeted dependency optimization, an unoptimized test
+  profile, and release thin LTO with 16 codegen units for faster builds.
 - Remaining before v1 can ship: real microphone capture verification, real-device recording on
   each OS and permission flows, detection milestone, encoder collapse watchdog, close-window
   confirmation, packaging/signing, CI, and shareable copies of installers.

@@ -21,6 +21,7 @@ fn config() -> RecordingConfig {
         quality: Quality::Compact,
         pip_corner: PipCorner::BottomRight,
         detection: false,
+        transcription_language: None,
     }
 }
 

@@ -6,17 +6,26 @@ import {
   ChevronDown,
   FlaskConical,
   Frame,
+  Languages,
   Mic,
   Monitor,
   RefreshCw,
   SlidersHorizontal,
 } from "lucide-react";
-import type { DeviceLists, PipCorner, Quality, RecordingConfig, Resolution } from "@/lib/contracts";
+import type {
+  DeviceLists,
+  PipCorner,
+  Quality,
+  RecordingConfig,
+  Resolution,
+  TranscriptionLanguage,
+} from "@/lib/contracts";
 import { cn } from "@/lib/format";
+import { TRANSCRIPTION_LANGUAGES } from "@/lib/preferences";
 import { Switch } from "@/components/ui/Switch";
 import type { RecorderController } from "./useRecorderController";
 
-type PopoverKey = "screen" | "camera" | "mic" | "layout" | "quality" | null;
+type PopoverKey = "screen" | "camera" | "mic" | "layout" | "quality" | "language" | null;
 
 interface ToolbarProps {
   controller: RecorderController;
@@ -131,6 +140,14 @@ export function RecorderToolbar({ controller, devices }: ToolbarProps) {
           expanded={open === "quality"}
           disabled={locked}
           onClick={() => toggle("quality")}
+        />
+        <ToolbarButton
+          icon={<Languages size={17} strokeWidth={1.9} />}
+          label="Language"
+          active={config.transcriptionLanguage !== "auto"}
+          expanded={open === "language"}
+          disabled={locked}
+          onClick={() => toggle("language")}
         />
         <Divider />
         <ToolbarButton
@@ -302,8 +319,26 @@ export function RecorderToolbar({ controller, devices }: ToolbarProps) {
               </div>
               <div className="mt-4 rounded-2xl border border-white/[0.07] bg-black/15 px-3.5 py-3 text-[12px] leading-relaxed text-cream-200/60">
                 MP4 with H.264 video and AAC audio, encoded while you record. Output is 24 fps;
-                transcription language is detected automatically.
+                choose the spoken language in the Language menu for faster captions.
               </div>
+            </Popover>
+          )}
+
+          {open === "language" && (
+            <Popover onClose={close} title="Transcription" className="w-[292px]">
+              <DeviceSelect
+                label="Spoken language"
+                value={config.transcriptionLanguage}
+                options={TRANSCRIPTION_LANGUAGES}
+                placeholder="Auto detect"
+                onChange={(value) =>
+                  update({ transcriptionLanguage: value as TranscriptionLanguage })
+                }
+              />
+              <Hint>
+                Auto detect works for any language but runs an extra detection pass. Pick the
+                language you speak to skip it and finish captions faster.
+              </Hint>
             </Popover>
           )}
         </AnimatePresence>

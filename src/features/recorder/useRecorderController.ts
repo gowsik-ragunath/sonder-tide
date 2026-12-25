@@ -7,6 +7,7 @@ import type {
   RecordingConfig,
 } from "@/lib/contracts";
 import { sleep } from "@/lib/format";
+import { loadTranscriptionLanguage, saveTranscriptionLanguage } from "@/lib/preferences";
 
 export type RecorderPhase =
   | "idle"
@@ -26,6 +27,7 @@ const EMPTY_CONFIG: RecordingConfig = {
   quality: "balanced",
   pipCorner: "bottomRight",
   detection: false,
+  transcriptionLanguage: "auto",
 };
 
 function errorMessage(error: unknown): string {
@@ -43,6 +45,7 @@ function defaultsFor(devices: DeviceLists): RecordingConfig {
     screenSource: screen,
     cameraSource: camera,
     microphoneSource: microphone,
+    transcriptionLanguage: loadTranscriptionLanguage(),
   };
 }
 
@@ -51,7 +54,10 @@ export function useRecorderController() {
 
   const [devices, setDevices] = useState<DeviceLists | null>(null);
   const [devicesError, setDevicesError] = useState<string | null>(null);
-  const [config, setConfigState] = useState<RecordingConfig>(EMPTY_CONFIG);
+  const [config, setConfigState] = useState<RecordingConfig>(() => ({
+    ...EMPTY_CONFIG,
+    transcriptionLanguage: loadTranscriptionLanguage(),
+  }));
   const [phase, setPhaseState] = useState<RecorderPhase>("idle");
   const [sessionId, setSessionIdState] = useState<string | null>(null);
   const [previewUrl, setPreviewUrlState] = useState<string | null>(null);
@@ -142,7 +148,9 @@ export function useRecorderController() {
       const currentPhase = phaseRef.current;
       if (sid) {
         if (currentPhase === "recording") {
-          void bridge.stopRecording(sid).catch(() => undefined);
+          void bridge
+            .stopRecording(sid, configRef.current.transcriptionLanguage)
+            .catch(() => undefined);
         } else if (currentPhase !== "stopping") {
           void bridge.cancelPreview(sid).catch(() => undefined);
         }
@@ -169,6 +177,9 @@ export function useRecorderController() {
     }
     const next = { ...configRef.current, ...patch };
     applyConfig(next);
+    if (patch.transcriptionLanguage) saveTranscriptionLanguage(patch.transcriptionLanguage);
+    // Language only affects the final transcription pass, not capture setup.
+    if (Object.keys(patch).length === 1 && patch.transcriptionLanguage !== undefined) return;
     setError(null);
     if (phaseRef.current !== "idle") setPhase("idle");
 
@@ -279,7 +290,7 @@ export function useRecorderController() {
     setError(null);
     setPhase("stopping");
     try {
-      const recording = await bridge.stopRecording(sid);
+      const recording = await bridge.stopRecording(sid, configRef.current.transcriptionLanguage);
       clearSession();
       setPhase("idle");
       navigate(`/recordings/${recording.id}`);

@@ -37,6 +37,7 @@ Useful environment variables:
 - `SONDER_FFMPEG`: FFmpeg binary path (default `ffmpeg` on `PATH`)
 - `SONDER_VIDEO_ENCODER`: override H.264 encoder (default: auto-probed hardware, then `libx264`)
 - `SONDER_WHISPER_BIN`, `SONDER_WHISPER_MODEL`: explicit whisper.cpp paths
+- `SONDER_WHISPER_LANGUAGE`: override the transcription language code (default `auto`)
 
 ## Non-negotiable invariants
 

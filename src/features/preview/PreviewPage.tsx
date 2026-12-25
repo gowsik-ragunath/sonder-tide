@@ -12,6 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { bridge } from "@/lib/bridge";
+import { loadTranscriptionLanguage } from "@/lib/preferences";
 import type { Recording } from "@/lib/contracts";
 import {
   cn,
@@ -115,7 +116,7 @@ export function PreviewPage() {
   const handleRetry = async () => {
     if (!id) return;
     try {
-      await bridge.retryTranscription(id);
+      await bridge.retryTranscription(id, loadTranscriptionLanguage());
       await refresh();
     } catch (reason) {
       setNotice(errorMessage(reason));

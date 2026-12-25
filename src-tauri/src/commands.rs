@@ -86,7 +86,11 @@ pub async fn begin_recording(app: AppHandle, session_id: String) -> CommandResul
 }
 
 #[tauri::command]
-pub async fn stop_recording(app: AppHandle, session_id: String) -> CommandResult<Recording> {
+pub async fn stop_recording(
+    app: AppHandle,
+    session_id: String,
+    language: Option<String>,
+) -> CommandResult<Recording> {
     let state = app.state::<AppState>();
     let recorder = Arc::clone(&state.recorder);
     let recording =
@@ -102,7 +106,7 @@ pub async fn stop_recording(app: AppHandle, session_id: String) -> CommandResult
         && recording.transcript_status == TranscriptStatus::Pending
         && recording.has_microphone
     {
-        schedule_transcription(app, recording.id.clone());
+        schedule_transcription(app, recording.id.clone(), language);
     }
     Ok(recording)
 }
@@ -166,6 +170,7 @@ pub fn retry_transcription(
     app: AppHandle,
     state: State<'_, AppState>,
     id: String,
+    language: Option<String>,
 ) -> CommandResult<()> {
     let recording = state.recorder.get_recording(&id).map_err(message)?;
     if !recording.has_video {
@@ -177,7 +182,7 @@ pub fn retry_transcription(
     if state.transcribing.lock().contains(&id) {
         return Ok(());
     }
-    schedule_transcription(app, id);
+    schedule_transcription(app, id, language);
     Ok(())
 }
 
@@ -212,31 +217,18 @@ pub fn get_app_info(state: State<'_, AppState>) -> AppInfo {
     }
 }
 
-pub fn schedule_transcription(app: AppHandle, id: String) {
+pub fn schedule_transcription(app: AppHandle, id: String, language: Option<String>) {
     let state = app.state::<AppState>();
-    let recorder = Arc::clone(&state.recorder);
-    let in_flight = Arc::clone(&state.transcribing);
     {
-        let mut guard = in_flight.lock();
+        let mut guard = state.transcribing.lock();
         if !guard.insert(id.clone()) {
             return;
         }
     }
-    let _ = recorder.library().set_transcript_running(&id);
-    let _ = app.emit(
-        "library://changed",
-        serde_json::json!({ "id": id, "reason": "transcribing" }),
-    );
-
-    tauri::async_runtime::spawn_blocking(move || {
-        let result = recorder.transcribe_recording(&id);
-        in_flight.lock().remove(&id);
-        if let Err(error) = result {
-            eprintln!("[sonder] transcription failed for {id}: {error}");
-        }
-        let _ = app.emit(
-            "library://changed",
-            serde_json::json!({ "id": id, "reason": "transcript-finished" }),
-        );
-    });
+    let language = language
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty() && !value.eq_ignore_ascii_case("auto"));
+    if state.transcription_tx.send((id.clone(), language)).is_err() {
+        state.transcribing.lock().remove(&id);
+    }
 }

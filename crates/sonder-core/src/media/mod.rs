@@ -29,6 +29,8 @@ impl ToolPaths {
             ["whisper-cli", "main"]
         };
         let model_names = [
+            "ggml-base-q5_1.bin",
+            "ggml-base-q8_0.bin",
             "ggml-base.bin",
             "ggml-small.bin",
             "ggml-base.en.bin",

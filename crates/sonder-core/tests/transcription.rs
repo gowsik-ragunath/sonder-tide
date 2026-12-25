@@ -28,6 +28,7 @@ fn demo_config() -> RecordingConfig {
         quality: Quality::Compact,
         pip_corner: PipCorner::BottomRight,
         detection: false,
+        transcription_language: None,
     }
 }
 
@@ -118,7 +119,7 @@ fn real_speech_is_transcribed_and_soft_muxed_when_whisper_is_installed() {
     std::fs::rename(&swapped, &video).unwrap();
 
     let done = recorder
-        .transcribe_recording(&finished.id)
+        .transcribe_recording(&finished.id, Some("en"))
         .expect("transcription should succeed with tools installed");
     assert_eq!(done.transcript_status, TranscriptStatus::Ready);
     assert!(done.transcript_error.is_none());
@@ -163,6 +164,6 @@ fn real_speech_is_transcribed_and_soft_muxed_when_whisper_is_installed() {
     assert!(streams.contains("mov_text,subtitle"), "{streams}");
 
     // A second call is a valid retry and replaces outputs idempotently.
-    let again = recorder.transcribe_recording(&finished.id).unwrap();
+    let again = recorder.transcribe_recording(&finished.id, None).unwrap();
     assert_eq!(again.transcript_status, TranscriptStatus::Ready);
 }

@@ -183,7 +183,10 @@ pub fn run_whisper(
         bail!("audio file for transcription is missing");
     }
 
-    let language = language.unwrap_or("auto");
+    let language = language
+        .map(str::trim)
+        .filter(|value| !value.is_empty() && !value.eq_ignore_ascii_case("auto"))
+        .unwrap_or("auto");
     let threads = threads.clamp(1, 16).to_string();
     let prefix = out_prefix.to_string_lossy().to_string();
     let output = Command::new(whisper)
@@ -196,6 +199,12 @@ pub fn run_whisper(
             language,
             "-t",
             &threads,
+            // Greedy decoding is noticeably faster than the default beam search
+            // and keeps captions accurate enough for single-speaker takes.
+            "-bs",
+            "1",
+            "-bo",
+            "1",
             "-oj",
             "-of",
             &prefix,

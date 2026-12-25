@@ -30,6 +30,9 @@ pub struct RecordingConfig {
     /// so configuration stays forward-compatible.
     #[serde(default)]
     pub detection: bool,
+    /// Spoken language for final captions. `None` or `"auto"` detects it.
+    #[serde(default)]
+    pub transcription_language: Option<String>,
 }
 
 impl Default for RecordingConfig {
@@ -43,6 +46,7 @@ impl Default for RecordingConfig {
             quality: Quality::Balanced,
             pip_corner: PipCorner::BottomRight,
             detection: false,
+            transcription_language: None,
         }
     }
 }

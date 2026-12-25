@@ -19,7 +19,7 @@ stop actions, and the live recording chrome.
 | `PreviewCanvas.tsx` | Draws binary WebSocket JPEG preview frames to a 16:9 canvas; delegates mock:// URLs to the browser scene |
 | `mockPreview.ts` | Canvas 2D mock scene used only by the browser mock bridge |
 | `IdleStageArt.tsx` | Standby composition and loading overlay, plus `RecordingStageArt` ("Recording in progress" stage with elapsed timer) shown while recording |
-| `RecorderToolbar.tsx` | Floating pill toolbar and popovers for Screen, Camera, Mic, Layout, Quality, and the Test toggle |
+| `RecorderToolbar.tsx` | Floating pill toolbar and popovers for Screen, Camera, Mic, Layout, Quality, Language, and the Test toggle |
 | `README.md` | This file |
 
 ## UI state machine
@@ -55,7 +55,8 @@ idle -> preparing -> preview -> arming -> recording -> stopping -> (navigate to 
   background if a recording was active, so changing routes does not strand the engine. A proper
   in-app confirm dialog for leaving or closing during recording is still pending.
 - `detection` is present in config for forward compatibility and is intentionally not shown in
-  the toolbar yet.
+  the toolbar yet. `transcriptionLanguage` defaults to `auto`, persists in localStorage, and is
+  passed to `stop_recording` and `retry_transcription`.
 - `PreviewCanvas` keeps the WebSocket open while covered by `IdleStageArt` during preview, but is
   intentionally unmounted once `phase` is `recording` or `stopping`. The stage then shows the
   static `RecordingStageArt` (timer and "Recording in progress" only) and the engine skips

@@ -113,7 +113,7 @@ Transcription failure never changes `status`; the video remains playable.
 ```json
 {
   "language": "en",
-  "model": "base",
+  "model": "base-q5_1",
   "segments": [
     { "startMs": 0, "endMs": 2560, "text": "Welcome to the build." }
   ],
@@ -123,7 +123,7 @@ Transcription failure never changes `status`; the video remains playable.
 
 - Parsed from whisper.cpp `-oj` output. Segment offsets are milliseconds.
 - `language` comes from `result.language`; `model` is derived from the model filename
-  (`ggml-base.bin` becomes `base`).
+  (`ggml-base-q5_1.bin` becomes `base-q5_1`, `ggml-base.bin` becomes `base`).
 - WebVTT cues are generated from segments, numbered from 1, with `HH:MM:SS.mmm` timestamps.
   Empty segments are skipped.
 - `video.captioned.mp4` is a stream-copy remux adding a `mov_text` subtitle track.
@@ -140,13 +140,13 @@ is `src/lib/bridge.ts`.
 | `prepare_preview` | `config: RecordingConfig` | `PreviewInfo { sessionId, previewUrl }` | Cancels any non-recording session first. Returns before capture is necessarily ready. |
 | `cancel_preview` | `sessionId` | nothing | Refuses an active recording. |
 | `begin_recording` | `sessionId` | `Recording` | Creates the library row, then asks the engine to start FFmpeg. Marks the row error if the engine refuses. |
-| `stop_recording` | `sessionId` | `Recording` | Stops engine, remuxes, extracts poster, updates row, schedules transcription when pending. |
+| `stop_recording` | `sessionId`, `language?` | `Recording` | Stops engine, remuxes, extracts poster, updates row, queues transcription when pending. `language` is a whisper language code or `auto`. |
 | `list_recordings` | none | `Recording[]` | Newest first. |
 | `get_recording` | `id` | `RecordingDetail { recording, transcript }` | `transcript` is null until ready. |
 | `rename_recording` | `id`, `title` | `Recording` | Trims and limits title to 160 characters; rejects empty titles. |
 | `delete_recording` | `id` | nothing | Refuses rows still in `recording` status. Removes folder then row. |
 | `reveal_recording` | `id` | nothing | Opens the recording folder in the system file manager. Resolves the folder from the library row; on Windows/macOS the finished video is selected, on Linux the folder opens with `xdg-open`. |
-| `retry_transcription` | `id` | nothing | No-op if a job for the id is already queued; otherwise schedules one. |
+| `retry_transcription` | `id`, `language?` | nothing | No-op if a job for the id is already queued or running; otherwise queues one. Jobs run one at a time. |
 | `get_media_url` | `id`, `asset` | URL string | Validates the asset exists, then returns the tokenized loopback URL. |
 | `get_app_info` | none | `AppInfo` | Version, OS, data dir, whisper binary/model discovery, active session flag. |
 
@@ -162,6 +162,8 @@ interface RecordingConfig {
   quality: "compact" | "balanced" | "high";
   pipCorner: "topLeft" | "topRight" | "bottomLeft" | "bottomRight";
   detection: boolean;               // reserved; currently ignored
+  transcriptionLanguage: "auto" | "en" | "es" | "fr" | "de" | "pt" | "it"
+    | "hi" | "ja" | "zh" | "ko" | "ru" | "ar";
 }
 ```
 

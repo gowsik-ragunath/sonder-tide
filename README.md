@@ -22,7 +22,8 @@ captions with whisper.cpp after you stop. No account, no cloud, no uploads.
   crash recovery for interrupted recordings.
 - Preview page with a custom Range-backed player, scrubber, clickable transcript rail, caption
   overlay, on/off captions, and **Open folder** to reveal the actual files on disk.
-- Final-only transcription with whisper.cpp (one pass over the finished audio), WebVTT sidecar,
+- Final-only transcription with whisper.cpp (one pass over the finished audio), quantized base
+  model, greedy decoding, optional language selector, serialized jobs, WebVTT sidecar,
   soft-muxed captioned MP4, and retryable failures.
 - A browser-only mock bridge (`bun run dev`) with generated scenes and sample recordings so the
   UI can be reviewed without Tauri.
@@ -73,7 +74,7 @@ PipeWire client libraries (for the Wayland portal path).
 
 ```bash
 bun install
-bash scripts/setup-whisper.sh        # optional: pinned whisper.cpp + multilingual base model
+bash scripts/setup-whisper.sh        # optional: pinned whisper.cpp + quantized multilingual base model
 bun run app:dev                      # launches the Tauri desktop app
 ```
 

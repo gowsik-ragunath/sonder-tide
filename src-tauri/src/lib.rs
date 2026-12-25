@@ -83,10 +83,42 @@ pub fn run() {
             let server_info =
                 tauri::async_runtime::block_on(server::start(Arc::clone(&recorder), preview_tx))?;
 
+            let transcribing = Arc::new(Mutex::new(HashSet::new()));
+            let (transcription_tx, mut transcription_rx) =
+                tokio::sync::mpsc::unbounded_channel::<crate::state::TranscriptionJob>();
+            let worker_app = app.handle().clone();
+            let worker_recorder = Arc::clone(&recorder);
+            let worker_transcribing = Arc::clone(&transcribing);
+            std::thread::Builder::new()
+                .name("sonder-transcription".into())
+                .spawn(move || {
+                    // One whisper process at a time keeps transcription from
+                    // competing with itself or spiking CPU when several takes
+                    // finish close together.
+                    while let Some((id, language)) = transcription_rx.blocking_recv() {
+                        let _ = worker_recorder.library().set_transcript_running(&id);
+                        let _ = worker_app.emit(
+                            "library://changed",
+                            serde_json::json!({ "id": id, "reason": "transcribing" }),
+                        );
+                        let result = worker_recorder.transcribe_recording(&id, language.as_deref());
+                        worker_transcribing.lock().remove(&id);
+                        if let Err(error) = result {
+                            eprintln!("[sonder] transcription failed for {id}: {error}");
+                        }
+                        let _ = worker_app.emit(
+                            "library://changed",
+                            serde_json::json!({ "id": id, "reason": "transcript-finished" }),
+                        );
+                    }
+                })
+                .map_err(|error| format!("start transcription worker: {error}"))?;
+
             app.manage(AppState {
                 recorder,
                 server: server_info,
-                transcribing: Arc::new(Mutex::new(HashSet::new())),
+                transcribing,
+                transcription_tx,
             });
             Ok(())
         })

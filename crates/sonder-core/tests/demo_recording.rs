@@ -41,6 +41,7 @@ fn demo_recording_runs_through_preview_record_and_finalize() {
         quality: Quality::Compact,
         pip_corner: PipCorner::BottomRight,
         detection: false,
+        transcription_language: None,
     };
 
     let session_id = recorder.prepare_preview(config).unwrap();

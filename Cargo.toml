@@ -3,21 +3,38 @@ members = ["crates/sonder-core", "src-tauri"]
 resolver = "2"
 
 [workspace.package]
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 license = "MIT"
 authors = ["Sonder Tide"]
 
 [profile.dev]
-# Keep debug builds of the engine responsive enough for live capture.
+# Keep debug builds of the engine responsive enough for live capture while
+# avoiding full debug-info compile and link cost.
 opt-level = 1
+debug = "line-tables-only"
 
+# Most dependencies do not need optimization during development. Only the
+# per-frame image and screen capture crates stay optimized.
 [profile.dev.package."*"]
+opt-level = 0
+
+[profile.dev.package.fast_image_resize]
 opt-level = 2
 
+[profile.dev.package.jpeg-encoder]
+opt-level = 2
+
+[profile.dev.package.xcap]
+opt-level = 2
+
+[profile.test]
+opt-level = 0
+debug = "line-tables-only"
+
 [profile.release]
-codegen-units = 1
-lto = true
+codegen-units = 16
+lto = "thin"
 opt-level = "s"
 panic = "abort"
 strip = true

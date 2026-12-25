@@ -30,7 +30,8 @@ and exposes captions, rename, and delete.
   `<track>`, so it never reloads the video when captions arrive.
 - A recording with no microphone, or a skipped transcript, shows the "quiet take" state. A missing
   tool, failed model, or failed whisper pass shows the error state with Retry. Retrying calls
-  `retry_transcription` and refreshes; the backend deduplicates in-flight jobs.
+  `retry_transcription` with the stored language preference and refreshes; the backend deduplicates
+  queued or running jobs and runs one transcription at a time.
 - `hasVideo` false or status `error` shows `UnavailableStage` with the recorded error. Recording
   and finalizing statuses show a waiting message; in practice the recorder navigates only after
   finalization.

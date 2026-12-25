@@ -5,9 +5,9 @@ $ErrorActionPreference = "Stop"
 $WhisperRelease = "b5907"
 $WhisperBinUrl = "https://github.com/ggml-org/whisper.cpp/releases/download/$WhisperRelease/whisper-bin-x64.zip"
 $WhisperBinSha = "ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b"
-$ModelName = "ggml-base.bin"
+$ModelName = "ggml-base-q5_1.bin"
 $ModelUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$ModelName"
-$ModelSha = "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
+$ModelSha = "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
 
 $Root = Split-Path -Parent $PSScriptRoot
 $ToolsDir = Join-Path $Root ".tools"
@@ -39,7 +39,7 @@ New-Item -ItemType Directory -Force -Path $ModelDir | Out-Null
 if ((Test-Path $ModelPath) -and ((Get-Sha256 $ModelPath) -eq $ModelSha)) {
   Write-Host "  model $ModelName already installed"
 } else {
-  Save-Checked $ModelUrl $ModelPath $ModelSha "$ModelName (about 142 MB)"
+  Save-Checked $ModelUrl $ModelPath $ModelSha "$ModelName (about 57 MB)"
 }
 
 if (Test-Path $BinPath) {

@@ -78,8 +78,8 @@ verify the CLI and JSON parser against real speech:
 ```bash
 bash scripts/setup-whisper.sh
 curl -fsSL -o /tmp/jfk.wav https://github.com/ggml-org/whisper.cpp/raw/master/samples/jfk.wav
-.tools/whisper/bin/whisper-cli -m .tools/models/ggml-base.bin -f /tmp/jfk.wav \
-  -l auto -t 4 -oj -of /tmp/jfk-out -np
+.tools/whisper/bin/whisper-cli -m .tools/models/ggml-base-q5_1.bin -f /tmp/jfk.wav \
+  -l auto -t 4 -bs 1 -bo 1 -oj -of /tmp/jfk-out -np
 python3 - <<'PY'
 import json
 d = json.load(open('/tmp/jfk-out.json'))

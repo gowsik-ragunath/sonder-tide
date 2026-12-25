@@ -4,6 +4,20 @@
 export type Resolution = "720p" | "1080p";
 export type Quality = "compact" | "balanced" | "high";
 export type PipCorner = "topLeft" | "topRight" | "bottomLeft" | "bottomRight";
+export type TranscriptionLanguage =
+  | "auto"
+  | "en"
+  | "es"
+  | "fr"
+  | "de"
+  | "pt"
+  | "it"
+  | "hi"
+  | "ja"
+  | "zh"
+  | "ko"
+  | "ru"
+  | "ar";
 
 export interface RecordingConfig {
   useDemo: boolean;
@@ -14,6 +28,7 @@ export interface RecordingConfig {
   quality: Quality;
   pipCorner: PipCorner;
   detection: boolean;
+  transcriptionLanguage: TranscriptionLanguage;
 }
 
 export interface SourceOption {
@@ -136,13 +151,13 @@ export interface AppBridge {
   preparePreview(config: RecordingConfig): Promise<PreviewInfo>;
   cancelPreview(sessionId: string): Promise<void>;
   beginRecording(sessionId: string): Promise<Recording>;
-  stopRecording(sessionId: string): Promise<Recording>;
+  stopRecording(sessionId: string, language?: string): Promise<Recording>;
   listRecordings(): Promise<Recording[]>;
   getRecording(id: string): Promise<RecordingDetail>;
   renameRecording(id: string, title: string): Promise<Recording>;
   deleteRecording(id: string): Promise<void>;
   revealRecording(id: string): Promise<void>;
-  retryTranscription(id: string): Promise<void>;
+  retryTranscription(id: string, language?: string): Promise<void>;
   getMediaUrl(id: string, asset: MediaAsset): Promise<string>;
   getAppInfo(): Promise<AppInfo>;
   onEngineStatus(handler: (status: EngineStatus) => void): Promise<() => void>;
