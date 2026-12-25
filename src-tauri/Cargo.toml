@@ -1,0 +1,34 @@
+[package]
+name = "sonder-tide"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Sonder Tide desktop application."
+
+[lib]
+name = "sonder_tide_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "sonder-tide"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", features = [] }
+
+[dependencies]
+anyhow = "1"
+axum = { version = "0.8", features = ["ws"] }
+base64 = "0.23"
+chrono = { version = "0.4", features = ["serde", "clock"] }
+futures-util = "0.3"
+parking_lot = "0.12"
+rand = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sonder-core = { path = "../crates/sonder-core" }
+tauri = { version = "2.13.1", features = [] }
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["io"] }
+tower-http = { version = "0.7", features = ["fs"] }
+uuid = { version = "1", features = ["v4", "serde"] }

@@ -1,0 +1,123 @@
+//! External tool discovery. FFmpeg is expected on `PATH` (or set through
+//! `SONDER_FFMPEG`); whisper.cpp and its model are optional until
+//! transcription is requested.
+
+use std::path::{Path, PathBuf};
+
+#[derive(Clone, Debug)]
+pub struct ToolPaths {
+    pub ffmpeg: PathBuf,
+    pub whisper_bin: Option<PathBuf>,
+    pub whisper_model: Option<PathBuf>,
+}
+
+impl ToolPaths {
+    pub fn discover(data_root: &Path, extra_dirs: &[PathBuf]) -> Self {
+        let ffmpeg = std::env::var_os("SONDER_FFMPEG")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| {
+                PathBuf::from(if cfg!(windows) {
+                    "ffmpeg.exe"
+                } else {
+                    "ffmpeg"
+                })
+            });
+
+        let whisper_names = if cfg!(windows) {
+            ["whisper-cli.exe", "main.exe"]
+        } else {
+            ["whisper-cli", "main"]
+        };
+        let model_names = [
+            "ggml-base.bin",
+            "ggml-small.bin",
+            "ggml-base.en.bin",
+            "ggml-tiny.bin",
+            "ggml-tiny.en.bin",
+        ];
+
+        let mut whisper_bin = std::env::var_os("SONDER_WHISPER_BIN").map(PathBuf::from);
+        let mut whisper_model = std::env::var_os("SONDER_WHISPER_MODEL").map(PathBuf::from);
+
+        let mut whisper_candidates: Vec<PathBuf> = Vec::new();
+        let mut model_candidates: Vec<PathBuf> = Vec::new();
+
+        let tool_dirs = [
+            data_root.join("tools"),
+            data_root.join("tools").join("whisper"),
+            data_root.join("models"),
+        ];
+        for dir in &tool_dirs {
+            for name in &whisper_names {
+                whisper_candidates.push(dir.join(name));
+            }
+            for name in &model_names {
+                model_candidates.push(dir.join(name));
+            }
+        }
+
+        for dir in extra_dirs {
+            for name in &whisper_names {
+                whisper_candidates.push(dir.join(name));
+                whisper_candidates.push(dir.join("whisper").join(name));
+                whisper_candidates.push(dir.join("binaries").join("whisper").join(name));
+            }
+            for name in &model_names {
+                model_candidates.push(dir.join(name));
+                model_candidates.push(dir.join("models").join(name));
+            }
+        }
+
+        if let Ok(cwd) = std::env::current_dir() {
+            let mut bases: Vec<PathBuf> = vec![cwd.clone()];
+            if let Some(parent) = cwd.parent() {
+                bases.push(parent.to_path_buf());
+            }
+            if let Some(parent) = cwd.parent().and_then(|p| p.parent()) {
+                bases.push(parent.to_path_buf());
+            }
+            for base in bases {
+                for name in &whisper_names {
+                    whisper_candidates.push(base.join("binaries").join("whisper").join(name));
+                    whisper_candidates.push(
+                        base.join("src-tauri")
+                            .join("binaries")
+                            .join("whisper")
+                            .join(name),
+                    );
+                    whisper_candidates.push(
+                        base.join(".tools")
+                            .join("whisper.cpp")
+                            .join("build")
+                            .join("bin")
+                            .join(name),
+                    );
+                    whisper_candidates
+                        .push(base.join(".tools").join("whisper").join("bin").join(name));
+                }
+                for name in &model_names {
+                    model_candidates.push(base.join("models").join(name));
+                    model_candidates.push(base.join(".tools").join("models").join(name));
+                }
+            }
+        }
+
+        if whisper_bin.as_ref().is_none_or(|path| !path.is_file()) {
+            whisper_bin = whisper_candidates.into_iter().find(|path| path.is_file());
+        }
+        if whisper_model.as_ref().is_none_or(|path| !path.is_file()) {
+            whisper_model = model_candidates.into_iter().find(|path| path.is_file());
+        }
+
+        Self {
+            ffmpeg,
+            whisper_bin,
+            whisper_model,
+        }
+    }
+
+    pub fn transcription_ready(&self) -> bool {
+        self.whisper_bin.as_ref().is_some_and(|p| p.is_file())
+            && self.whisper_model.as_ref().is_some_and(|p| p.is_file())
+    }
+}

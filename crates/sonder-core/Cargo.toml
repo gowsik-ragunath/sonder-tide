@@ -1,0 +1,30 @@
+[package]
+name = "sonder-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Platform-independent recording engine, capture adapters, compositor, encoder, and local library for Sonder Tide."
+
+[dependencies]
+anyhow = "1"
+chrono = { version = "0.4", features = ["serde", "clock"] }
+cpal = "0.15.3"
+fast_image_resize = { version = "6", features = ["rayon"] }
+jpeg-encoder = "0.7"
+rayon = "1"
+parking_lot = "0.12"
+rusqlite = { version = "0.44", features = ["bundled"] }
+xcap = "0.11"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+# Linux camera capture is FFmpeg/V4L2 only, with no nokhwa dependency.
+# Windows and macOS keep nokhwa until their FFmpeg camera enumeration paths can
+# be verified on real hardware.
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+nokhwa = { version = "0.10.11", features = ["input-native"] }
+
+[dev-dependencies]
+tempfile = "3"

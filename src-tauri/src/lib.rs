@@ -1,0 +1,106 @@
+//! Sonder Tide desktop shell.
+//!
+//! This crate is deliberately thin: Tauri commands translate requests into
+//! `sonder-core` calls and the local media server transports bytes. Recording,
+//! composition, encoding, storage, and transcription live in `sonder-core`.
+
+mod commands;
+mod server;
+mod state;
+
+use std::collections::HashSet;
+use std::sync::Arc;
+
+use parking_lot::Mutex;
+use tauri::{Emitter, Manager};
+
+use sonder_core::engine::EngineManager;
+use sonder_core::library::Library;
+use sonder_core::media::ToolPaths;
+use sonder_core::service::Recorder;
+
+use crate::state::AppState;
+
+pub fn run() {
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![
+            commands::get_devices,
+            commands::prepare_preview,
+            commands::cancel_preview,
+            commands::begin_recording,
+            commands::stop_recording,
+            commands::list_recordings,
+            commands::get_recording,
+            commands::rename_recording,
+            commands::delete_recording,
+            commands::reveal_recording,
+            commands::retry_transcription,
+            commands::get_media_url,
+            commands::get_app_info,
+        ])
+        .setup(|app| {
+            let data_dir = app
+                .path()
+                .app_data_dir()
+                .map_err(|error| format!("could not resolve app data directory: {error}"))?;
+            std::fs::create_dir_all(&data_dir)?;
+            let library = Library::open(&data_dir)?;
+
+            let mut extra_dirs: Vec<std::path::PathBuf> = vec![data_dir.join("tools")];
+            if let Ok(resource_dir) = app.path().resource_dir() {
+                extra_dirs.push(resource_dir.clone());
+                extra_dirs.push(resource_dir.join("tools"));
+            }
+            let tools = ToolPaths::discover(&data_dir, &extra_dirs);
+
+            let (preview_tx, _) = tokio::sync::broadcast::channel(32);
+            let handle_for_status = app.handle().clone();
+            let preview_sender = preview_tx.clone();
+
+            let engine = EngineManager::new(
+                move |status| {
+                    let _ = handle_for_status.emit("engine://status", &status);
+                },
+                move |frame| {
+                    let _ = preview_sender.send(frame);
+                },
+            );
+
+            let recorder = Arc::new(Recorder::new(library, engine, tools));
+
+            // Bring back recordings that were interrupted by a crash or forced
+            // quit before the UI appears. Remuxing is a stream copy and cheap.
+            if let Ok(recovered) = recorder.recover_interrupted() {
+                if !recovered.is_empty() {
+                    let summary: Vec<String> = recovered.into_iter().map(|r| r.id).collect();
+                    let _ = app.emit(
+                        "library://changed",
+                        serde_json::json!({ "id": null, "reason": "recovered", "ids": summary }),
+                    );
+                }
+            }
+
+            let server_info =
+                tauri::async_runtime::block_on(server::start(Arc::clone(&recorder), preview_tx))?;
+
+            app.manage(AppState {
+                recorder,
+                server: server_info,
+                transcribing: Arc::new(Mutex::new(HashSet::new())),
+            });
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            // When the main window is destroyed, dropping the managed engine
+            // signals any active capture session to stop.
+            if let tauri::WindowEvent::Destroyed = event {
+                if let Some(state) = window.try_state::<AppState>() {
+                    if let Some(session_id) = state.recorder.engine().current_session_id() {
+                        let _ = state.recorder.cancel_preview(&session_id);
+                    }
+                }
+            }
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running Sonder Tide");
+}
