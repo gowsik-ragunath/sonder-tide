@@ -1,6 +1,6 @@
 # Sonder Tide
 
-A local-first desktop recorder for screen, camera, and microphone. Record a composed 16:9 video, keep every take in a private library, and generate final captions with whisper.cpp. No account, no cloud, no uploads.
+A local-first desktop recorder for screen, camera, and microphone. Record a composed 16:9 video, keep every take in a private library, and transcribe recordings locally. No account, no cloud, no uploads.
 
 ![Sonder Tide recorder](docs/screenshots/home.png)
 
@@ -10,32 +10,32 @@ A local-first desktop recorder for screen, camera, and microphone. Record a comp
 - **Flexible capture** for whole screen or single-window on Wayland, with camera-only and screen-only modes
 - **Hardware-first encoding** through FFmpeg H.264 encoders, with software fallback
 - **Private local library** with deck and grid views, preview player, posters, rename, delete, and Open folder
-- **Final-only transcription** with whisper.cpp and WebVTT captions, soft-muxed into the video
+- **Final-only local transcription** with WebVTT captions, soft-muxed into the video
 - **Crash recovery** for interrupted recordings and low-CPU capture focused on keeping recordings smooth
 
 
 ## Install
 
-Linux x86_64 one-command installer. Downloads the latest AppImage plus pinned FFmpeg, whisper.cpp, and model files from GitHub Releases, installs locally, and creates the menu launcher:
+Linux x86_64 one-command installer. Downloads the latest AppImage plus pinned FFmpeg and transcription tools and model files from GitHub Releases, installs locally, and creates the menu launcher:
 
 ```bash
 curl -fsSL -o /tmp/sonder-install.sh https://raw.githubusercontent.com/gowsik-ragunath/sonder-tide/main/install.sh
 bash /tmp/sonder-install.sh
 ```
 
-Windows `.exe` installer downloads FFmpeg, whisper.cpp, and the transcription model into the user app-data folder during installation. macOS `.dmg` packaging is disabled for now. On Linux the AppImage and `.deb` are also available directly from GitHub Releases.
+Windows `.exe` installer downloads FFmpeg and the transcription tools and model into the user app-data folder during installation. macOS `.dmg` packaging is disabled for now. On Linux the AppImage and `.deb` are also available directly from GitHub Releases.
 
 ## Requirements
 
 - Bun, Rust 1.85+, FFmpeg and `ffprobe` on `PATH`
 - Linux: WebKitGTK 4.1, GTK 3, ALSA, and PipeWire client libraries
-- Optional: whisper.cpp and a GGML model for transcription
+- Optional: local transcription tools and model
 
 ## Run locally
 
 ```bash
 bun install
-bash scripts/setup-whisper.sh   # optional: whisper.cpp + quantized base model
+bash scripts/setup-whisper.sh   # optional: local transcription tools + model
 bun run app:dev
 ```
 
@@ -53,7 +53,7 @@ On Linux, run `bash scripts/install-dev-desktop.sh` once after the first develop
 
 ## Stack
 
-Tauri 2, Rust, React 19, TypeScript, Vite, Tailwind CSS, SQLite, FFmpeg, and whisper.cpp.
+Tauri 2, Rust, React 19, TypeScript, Vite, Tailwind CSS, SQLite, and FFmpeg.
 
 ## Documentation
 

@@ -136,8 +136,7 @@ export function TranscriptPanel({
             })}
           </div>
           <p className="px-3 pb-2 pt-4 text-[10.5px] leading-relaxed text-cream-100/28">
-            Click a line to jump to it. Captions are generated once after recording by
-            whisper.cpp and stay on this device.
+            Click a line to jump to it. Captions are generated once after recording and stay on this device.
           </p>
         </div>
       ) : showLoading ? (
@@ -149,8 +148,8 @@ export function TranscriptPanel({
             {status === "running" ? "Listening through the recording" : "Transcript queued"}
           </h3>
           <p className="mx-auto mt-2 max-w-[230px] text-center text-[12px] leading-relaxed text-cream-100/48">
-            whisper.cpp makes one final pass over the whole voice track. Your video is already
-            ready to watch; the words will settle in here.
+            Transcribing runs once over the whole voice track. Your video is already ready to
+            watch; the words will settle in here.
           </p>
           <div className="mt-6 space-y-3" aria-hidden="true">
             {[92, 78, 88, 62, 84, 70].map((width, index) => (

@@ -340,6 +340,22 @@ impl Library {
         self.get(id)
     }
 
+    /// Mark a ready recording as having a generated poster without changing
+    /// its transcript state.
+    pub fn set_poster_file(&self, id: &str, poster_file: &str) -> Result<Recording> {
+        {
+            let conn = self.conn.lock();
+            let changed = conn.execute(
+                "UPDATE recordings SET poster_file = ?2, updated_at = ?3 WHERE id = ?1",
+                params![id, poster_file, timestamp()],
+            )?;
+            if changed == 0 {
+                return Err(anyhow!("Recording not found: {id}"));
+            }
+        }
+        self.get(id)
+    }
+
     pub fn set_transcript_running(&self, id: &str) -> Result<()> {
         let conn = self.conn.lock();
         conn.execute(

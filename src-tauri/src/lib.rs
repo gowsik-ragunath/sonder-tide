@@ -144,21 +144,39 @@ pub fn run() {
                     // One whisper process at a time keeps transcription from
                     // competing with itself or spiking CPU when several takes
                     // finish close together.
-                    while let Some((id, language)) = transcription_rx.blocking_recv() {
-                        let _ = worker_recorder.library().set_transcript_running(&id);
-                        let _ = worker_app.emit(
-                            "library://changed",
-                            serde_json::json!({ "id": id, "reason": "transcribing" }),
-                        );
-                        let result = worker_recorder.transcribe_recording(&id, language.as_deref());
-                        worker_transcribing.lock().remove(&id);
-                        if let Err(error) = result {
-                            eprintln!("[sonder] transcription failed for {id}: {error}");
+                    while let Some(job) = transcription_rx.blocking_recv() {
+                        let id = job.id;
+                        // The video is already available; build its poster and
+                        // then run transcription as the second background step.
+                        match worker_recorder.ensure_poster(&id) {
+                            Ok(Some(_)) => {
+                                let _ = worker_app.emit(
+                                    "library://changed",
+                                    serde_json::json!({ "id": id, "reason": "poster-ready" }),
+                                );
+                            }
+                            Ok(None) => {}
+                            Err(error) => {
+                                eprintln!("[sonder] poster extraction failed for {id}: {error}");
+                            }
                         }
-                        let _ = worker_app.emit(
-                            "library://changed",
-                            serde_json::json!({ "id": id, "reason": "transcript-finished" }),
-                        );
+                        if job.transcribe {
+                            let _ = worker_recorder.library().set_transcript_running(&id);
+                            let _ = worker_app.emit(
+                                "library://changed",
+                                serde_json::json!({ "id": id, "reason": "transcribing" }),
+                            );
+                            let result =
+                                worker_recorder.transcribe_recording(&id, job.language.as_deref());
+                            worker_transcribing.lock().remove(&id);
+                            if let Err(error) = result {
+                                eprintln!("[sonder] transcription failed for {id}: {error}");
+                            }
+                            let _ = worker_app.emit(
+                                "library://changed",
+                                serde_json::json!({ "id": id, "reason": "transcript-finished" }),
+                            );
+                        }
                     }
                 })
                 .map_err(|error| format!("start transcription worker: {error}"))?;

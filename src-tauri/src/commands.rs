@@ -12,7 +12,7 @@ use sonder_core::config::RecordingConfig;
 use sonder_core::library::{Recording, TranscriptStatus};
 use sonder_core::transcript::Transcript;
 
-use crate::state::AppState;
+use crate::state::{AppState, TranscriptionJob};
 
 type CommandResult<T> = Result<T, String>;
 
@@ -102,12 +102,10 @@ pub async fn stop_recording(
         "library://changed",
         serde_json::json!({ "id": recording.id, "reason": "recording-saved" }),
     );
-    if recording.status == sonder_core::library::RecordingStatus::Ready
+    let should_transcribe = recording.status == sonder_core::library::RecordingStatus::Ready
         && recording.transcript_status == TranscriptStatus::Pending
-        && recording.has_microphone
-    {
-        schedule_transcription(app, recording.id.clone(), language);
-    }
+        && recording.has_microphone;
+    schedule_post_processing(app, recording.id.clone(), language, should_transcribe);
     Ok(recording)
 }
 
@@ -218,8 +216,19 @@ pub fn get_app_info(state: State<'_, AppState>) -> AppInfo {
 }
 
 pub fn schedule_transcription(app: AppHandle, id: String, language: Option<String>) {
+    schedule_post_processing(app, id, language, true);
+}
+
+/// Queue poster extraction and optional transcription behind the finalized
+/// video. Transcription jobs are deduplicated per recording id.
+pub fn schedule_post_processing(
+    app: AppHandle,
+    id: String,
+    language: Option<String>,
+    transcribe: bool,
+) {
     let state = app.state::<AppState>();
-    {
+    if transcribe {
         let mut guard = state.transcribing.lock();
         if !guard.insert(id.clone()) {
             return;
@@ -228,7 +237,12 @@ pub fn schedule_transcription(app: AppHandle, id: String, language: Option<Strin
     let language = language
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty() && !value.eq_ignore_ascii_case("auto"));
-    if state.transcription_tx.send((id.clone(), language)).is_err() {
+    let job = TranscriptionJob {
+        id: id.clone(),
+        language,
+        transcribe,
+    };
+    if state.transcription_tx.send(job).is_err() && transcribe {
         state.transcribing.lock().remove(&id);
     }
 }

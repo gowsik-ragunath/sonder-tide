@@ -220,9 +220,9 @@ caps than 720p:
 
 The final MP4 contains AAC stereo 48 kHz audio (a silent track if no microphone was enabled).
 For transcription, FFmpeg converts the file's audio to mono 16 kHz signed 16-bit PCM WAV. This
-is deliberate: whisper.cpp expects 16 kHz mono and FFmpeg's resampler is more predictable than
+is deliberate: local transcription expects 16 kHz mono and FFmpeg's resampler is more predictable than
 feeding native-rate samples to the model. One whisper pass covers the whole file. There is no
-chunk boundary or overlap to stitch, so word timing is as accurate as whisper.cpp's segment
+chunk boundary or overlap to stitch, so word timing is as accurate as local transcription's segment
 timestamps.
 
 ## Performance design and remaining gaps

@@ -43,8 +43,8 @@ running `cargo test` stays lightweight:
   temporary folder, and prints fresh/repeated frames plus per-stage timings from
   `SONDER_DEBUG_STATS=1`. Run with
   `SONDER_DEBUG_STATS=1 cargo test -p sonder-core --test real_pacing -- --ignored --nocapture`.
-- `tests/transcription.rs`: swaps speech audio into a demo recording, runs whisper.cpp, checks the
-  transcript, VTT, soft-muxed captions, and idempotent retry. Requires whisper.cpp and a model.
+- `tests/transcription.rs`: swaps speech audio into a demo recording, runs local transcription, checks the
+  transcript, VTT, soft-muxed captions, and idempotent retry. Requires local transcription and a model.
   Run with
   `cargo test -p sonder-core --test transcription -- --ignored --nocapture`.
 
@@ -77,7 +77,7 @@ verify the CLI and JSON parser against real speech:
 
 ```bash
 bash scripts/setup-whisper.sh
-curl -fsSL -o /tmp/jfk.wav https://github.com/ggml-org/whisper.cpp/raw/master/samples/jfk.wav
+curl -fsSL -o /tmp/jfk.wav https://github.com/ggml-org/local transcription/raw/master/samples/jfk.wav
 .tools/whisper/bin/whisper-cli -m .tools/models/ggml-base-q5_1.bin -f /tmp/jfk.wav \
   -l auto -t 4 -bs 1 -bo 1 -oj -of /tmp/jfk-out -np
 python3 - <<'PY'

@@ -96,25 +96,44 @@ impl Recorder {
             bail!(message);
         }
 
-        let poster_file =
-            match encode::extract_poster(&self.tools.ffmpeg, &final_path, &poster_path) {
-                Ok(()) if poster_path.is_file() => Some(POSTER_FILE),
-                _ => None,
-            };
-
+        // The video is playable as soon as the stream-copy remux completes.
+        // Poster extraction and transcription run afterward in the background
+        // worker so the preview page opens immediately.
         let recording = self.library.mark_video_ready(
             &outcome.recording_id,
             outcome.duration_ms as i64,
             outcome.width as i64,
             outcome.height as i64,
             outcome.fps as i64,
-            poster_file,
+            None,
         )?;
 
         // The finalized video supersedes the crash-recovery fragments.
         let _ = fs::remove_file(&outcome.part_path);
         let _ = fs::remove_file(dir.join("recording.part.ffmpeg.log"));
+        let _ = poster_path;
         Ok(recording)
+    }
+
+    /// Generate and record a poster for an already-finalized recording. The
+    /// video is left untouched, so this is safe to run in the background after
+    /// the preview page has opened.
+    pub fn ensure_poster(&self, id: &str) -> Result<Option<Recording>> {
+        let recording = self.library.get(id)?;
+        if recording.has_poster {
+            return Ok(None);
+        }
+        let dir = self.library.recording_dir(id);
+        let video = dir.join(VIDEO_FILE);
+        if !video.is_file() {
+            bail!("The recording video is not ready yet.");
+        }
+        let poster = dir.join(POSTER_FILE);
+        encode::extract_poster(&self.tools.ffmpeg, &video, &poster)?;
+        if !poster.is_file() {
+            bail!("Poster extraction did not produce a file.");
+        }
+        self.library.set_poster_file(id, POSTER_FILE).map(Some)
     }
 
     pub fn list_recordings(&self) -> Result<Vec<Recording>> {

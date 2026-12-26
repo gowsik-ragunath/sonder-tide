@@ -29,14 +29,14 @@ bun run check               # tsc --noEmit
 bun run build               # TypeScript check + Vite production build
 cargo test -p sonder-core   # fast unit tests plus demo and recovery integration tests
 cargo check -p sonder-tide  # Tauri shell compile check
-bash scripts/setup-whisper.sh   # pinned whisper.cpp CLI + base model into .tools/
+bash scripts/setup-whisper.sh   # pinned local transcription CLI + base model into .tools/
 ```
 
 Useful environment variables:
 
 - `SONDER_FFMPEG`: FFmpeg binary path (default `ffmpeg` on `PATH`)
 - `SONDER_VIDEO_ENCODER`: override H.264 encoder (default: auto-probed hardware, then `libx264`)
-- `SONDER_WHISPER_BIN`, `SONDER_WHISPER_MODEL`: explicit whisper.cpp paths
+- `SONDER_WHISPER_BIN`, `SONDER_WHISPER_MODEL`: explicit local transcription paths
 - `SONDER_WHISPER_LANGUAGE`: override the transcription language code (default `auto`)
 
 ## Non-negotiable invariants
@@ -67,7 +67,7 @@ stop and write an ADR or ask.
 7. **The database is the library index; folders are the payload.** Every asset served by the
    local media server goes through `Recorder::asset_path`, which whitelists filenames and requires
    a known recording id. Never accept paths from the frontend.
-8. **No cloud or shell exposure.** The frontend never invokes FFmpeg, whisper.cpp, or the file
+8. **No cloud or shell exposure.** The frontend never invokes FFmpeg, local transcription, or the file
    system. Shell access is not in Tauri capabilities. The local server binds 127.0.0.1 and requires
    a per-run random token.
 9. **Transcription never blocks the video.** Captions are final-only. A missing whisper binary,

@@ -9,10 +9,10 @@ React UI (src/)  ──invoke/listen──>  Tauri shell (src-tauri)  ──Rust
       │                                      │                                      │
       └──WebSocket (preview)─────────────────┴──HTTP Range (video)──> 127.0.0.1 server
                                                                                    │
-                                                       xcap / FFmpeg / cpal / whisper.cpp / SQLite
+                                                       xcap / FFmpeg / cpal / local transcription / SQLite
 ```
 
-The UI never talks to devices, FFmpeg, whisper.cpp, or the filesystem directly. `sonder-core` has
+The UI never talks to devices, FFmpeg, local transcription, or the filesystem directly. `sonder-core` has
 no Tauri dependency, so every engine behavior can be tested headlessly with generated sources.
 `src-tauri` translates commands, owns the loopback server, schedules transcription, and emits
 events.
@@ -157,7 +157,7 @@ SQLite at `<app data>/library.db` (WAL mode, bundled rusqlite). Media folders li
 
 ### Transcription (`crates/sonder-core/src/transcript/mod.rs`)
 
-Final-only. A job extracts 16 kHz WAV from `video.mp4`, invokes whisper.cpp once on the full
+Final-only. A job extracts 16 kHz WAV from `video.mp4`, invokes local transcription once on the full
 track, parses `-oj` JSON (`transcription[].offsets.from/to` with timestamp fallback), writes
 `transcript.json` and `captions.vtt`, and soft-muxes `video.captioned.mp4`. Errors are stored on
 the row (`transcript_status = error`, `transcript_error`) and the video stays playable.
@@ -233,7 +233,7 @@ take and retry from the transcript panel.
   `127.0.0.1` (plus Vite HMR in dev). `devCsp` is separate from production CSP.
 - Deletion requires confirmation in the UI, removes the folder, then removes the row. A recording
   whose status is still `recording` cannot be deleted.
-- The frontend sandbox has no shell permission; FFmpeg and whisper.cpp are only ever spawned by
+- The frontend sandbox has no shell permission; FFmpeg and local transcription are only ever spawned by
   Rust with argument arrays, never through a shell.
 
 ## Known limitations and pending work

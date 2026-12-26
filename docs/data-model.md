@@ -121,7 +121,7 @@ Transcription failure never changes `status`; the video remains playable.
 }
 ```
 
-- Parsed from whisper.cpp `-oj` output. Segment offsets are milliseconds.
+- Parsed from local transcription `-oj` output. Segment offsets are milliseconds.
 - `language` comes from `result.language`; `model` is derived from the model filename
   (`ggml-base-q5_1.bin` becomes `base-q5_1`, `ggml-base.bin` becomes `base`).
 - WebVTT cues are generated from segments, numbered from 1, with `HH:MM:SS.mmm` timestamps.

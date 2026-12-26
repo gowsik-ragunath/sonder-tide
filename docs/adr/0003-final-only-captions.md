@@ -18,7 +18,7 @@ native engine, encoding is continuous from the first frame regardless.
 - Captions are final-only. No provisional or live transcription runs during recording.
 - Video is encoded once while recording, into a fragmented MP4. There are no separate 10 s/30 s
   transcode or transcribe jobs.
-- After stop, the file is remuxed without re-encoding. One whisper.cpp pass runs over the full
+- After stop, the file is remuxed without re-encoding. One local transcription pass runs over the full
   audio track.
 - Subtitles are written as `captions.vtt`, soft-muxed into `video.captioned.mp4`, and used as a
   sidecar by the in-app player for its overlay. Burned-in subtitle export remains a future option.

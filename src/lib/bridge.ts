@@ -68,7 +68,7 @@ function createTauriBridge(): AppBridge {
 const SAMPLE_TRANSCRIPT_TEXT: Array<[number, string]> = [
   [0, "Welcome to Sonder Tide. This is a generated transcript in the browser preview."],
   [1, "Everything you record stays on this device. No account, no upload."],
-  [2, "Captions are written once after the recording stops, using whisper.cpp."],
+  [2, "Captions are written once after the recording stops."],
   [3, "Keep the words that matter, or delete the take and try again."],
 ];
 

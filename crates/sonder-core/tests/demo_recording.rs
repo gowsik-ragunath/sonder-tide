@@ -78,7 +78,7 @@ fn demo_recording_runs_through_preview_record_and_finalize() {
     );
     assert_eq!(finished.transcript_status, TranscriptStatus::Pending);
     assert!(finished.has_video);
-    assert!(finished.has_poster);
+    assert!(!finished.has_poster, "poster runs after video is ready");
     assert!(finished.has_microphone);
     assert!(
         (1200..=2200).contains(&finished.duration_ms),
@@ -90,6 +90,12 @@ fn demo_recording_runs_through_preview_record_and_finalize() {
     let video = dir.join("video.mp4");
     assert!(video.is_file());
     assert!(std::fs::metadata(&video).unwrap().len() > 10_000);
+    assert!(!dir.join("poster.jpg").exists());
+    let poster = recorder
+        .ensure_poster(&finished.id)
+        .unwrap()
+        .expect("poster record");
+    assert!(poster.has_poster);
     assert!(dir.join("poster.jpg").is_file());
     assert!(!dir.join("recording.part.mp4").exists());
 

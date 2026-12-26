@@ -20,7 +20,7 @@ The visual identity uses the Color Hunt palette #09251c (deep green), #a55704 (b
 | Output | H.264/AAC MP4, 720p or 1080p at 24 fps. |
 | Capture | Native Rust capture and composition. The WebView is not the capture engine. |
 | Encoding | FFmpeg sidecar receives raw video and PCM while recording and writes a fragmented MP4. |
-| Transcription | whisper.cpp sidecar runs once after the video is assembled. |
+| Transcription | local transcription sidecar runs once after the video is assembled. |
 | Detection | Optional face and common-object boxes, drawn natively so they appear in preview and recording. |
 | UI | React, TypeScript, Vite, Tailwind CSS v4, Tauri 2. |
 | Local only | No accounts, cloud sync, telemetry, or uploads. |
@@ -90,7 +90,7 @@ Audio timeline ─> 48 kHz mono f32 ──────────────�
 
 ### Transcription and subtitles
 
-- whisper.cpp runs once on 16 kHz mono audio extracted from `video.mp4`.
+- local transcription runs once on 16 kHz mono audio extracted from `video.mp4`.
 - Output is `transcript.json` and `captions.vtt`. FFmpeg soft-muxes captions into
   `video.captioned.mp4`.
 - The in-app player uses transcript rows and the VTT sidecar. Burned-in captions are an export
@@ -144,7 +144,7 @@ Milestone status at the end of the first build session:
    Real display preview and real camera previews (YUYV and YU12 1080p virtual cameras) were run
    in the Tauri app on KDE Wayland. Real microphone audio has not been recorded yet. Windows and
    macOS are unbuilt.
-4. **Transcript and subtitles. Done for the implemented path.** Final-only whisper.cpp pass,
+4. **Transcript and subtitles. Done for the implemented path.** Final-only local transcription pass,
    WebVTT sidecar, soft-muxed captioned MP4, transcript rail states, retry, missing-tool error,
    skipped no-mic state, and `scripts/setup-whisper` installers. Verified by the real-speech
    integration test and by a real Tauri demo take. Burned-in subtitle export is not built.
@@ -182,7 +182,7 @@ and mobile.
   implemented. Round 1: all core tests pass, UI type-checks and builds, browser mock reviewed
   with Playwright screenshots, and Tauri dev build compiled and ran.
 - 2026-12-25: Initial Linux verification: generated-source preview and recording, display preview
-  through xcap (screen only and screen with camera PiP), camera preview, whisper.cpp transcript
+  through xcap (screen only and screen with camera PiP), camera preview, local transcription transcript
   and captioned MP4, and library delete. Fixed camera format selection when MJPEG is absent.
   Encoder logs are removed during finalize and kept on encoder failure for recovery. Added the
   real-speech transcription integration test (JFK fixture).
@@ -213,8 +213,8 @@ and mobile.
   skips auto-detection when set; Tauri queues transcription jobs to one FIFO worker thread.
   Cargo profiles use line-table debug info, targeted dependency optimization, an unoptimized test
   profile, and release thin LTO with 16 codegen units for faster builds.
-- 0.1.7 one-click install: added GitHub Releases workflow publishing stable Linux AppImage/tools/SHA256SUMS plus Windows and macOS bundles. `install.sh` downloads the AppImage and a self-contained FFmpeg + whisper.cpp + quantized model tool bundle, verifies checksums, extracts the AppImage into `~/.local/share/sonder-tide`, installs tools into app data, and creates the desktop launcher. Tool discovery now prefers bundled FFmpeg/ffprobe in app data.
-- 0.1.9 Windows one-click dependencies: the NSIS installer runs a post-install hook that downloads `SonderTide-windows-tools-x86_64.zip` and its checksum from GitHub Releases into `%APPDATA%\com.sondertide.app`, installing FFmpeg, ffprobe, whisper.cpp, and the model automatically. Windows release workflow packages and uploads the tool bundle. macOS dmg remains disabled.
+- 0.1.7 one-click install: added GitHub Releases workflow publishing stable Linux AppImage/tools/SHA256SUMS plus Windows and macOS bundles. `install.sh` downloads the AppImage and a self-contained FFmpeg + local transcription + quantized model tool bundle, verifies checksums, extracts the AppImage into `~/.local/share/sonder-tide`, installs tools into app data, and creates the desktop launcher. Tool discovery now prefers bundled FFmpeg/ffprobe in app data.
+- 0.1.9 Windows one-click dependencies: the NSIS installer runs a post-install hook that downloads `SonderTide-windows-tools-x86_64.zip` and its checksum from GitHub Releases into `%APPDATA%\com.sondertide.app`, installing FFmpeg, ffprobe, local transcription, and the model automatically. Windows release workflow packages and uploads the tool bundle. macOS dmg remains disabled.
 - Remaining before v1 can ship: real microphone capture verification, real-device recording on
   each OS and permission flows, detection milestone, encoder collapse watchdog, close-window
   confirmation, packaging/signing, CI, and shareable copies of installers.

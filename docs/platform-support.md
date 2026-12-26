@@ -16,7 +16,7 @@ tested.
 | Microphone | Enumerated by `cpal`; real microphone capture not yet verified (demo takes used generated audio) | `cpal` WASAPI backend; unverified | `cpal` CoreAudio backend; unverified |
 | Generated test sources | Verified end-to-end in Tauri: preview, 1080p recording, remux, poster, playback, transcription | Same code path; not run on Windows yet | Same code path; not run on macOS yet |
 | FFmpeg encode/remux | Verified by Rust integration tests with system FFmpeg n9.1 (libx264/AAC) and by a real Tauri recording | Requires `ffmpeg.exe` on PATH or `SONDER_FFMPEG`; unverified | Requires `ffmpeg` on PATH or `SONDER_FFMPEG`; unverified |
-| whisper.cpp CLI | Prebuilt b5907 Linux x86_64 installed by script and verified in the Tauri app and in the JFK speech integration test | Setup script downloads a prebuilt Windows x64 archive; unverified | Script does not bundle a prebuilt; build from source with CMake; unverified |
+| local transcription CLI | Prebuilt b5907 Linux x86_64 installed by script and verified in the Tauri app and in the JFK speech integration test | Setup script downloads a prebuilt Windows x64 archive; unverified | Script does not bundle a prebuilt; build from source with CMake; unverified |
 | Bundle | `deb` dependency on `ffmpeg` declared; AppImage and release bundles need release verification | Installer creation and signing pending | Signing, hardened runtime, notarization pending |
 
 ## Linux
@@ -77,7 +77,7 @@ tested.
   - `NSMicrophoneUsageDescription`
   - hardened runtime: `com.apple.security.device.camera`, `com.apple.security.device.audio-input`
   - screen recording does not use an entitlement; it is a TCC user grant.
-- No prebuilt whisper.cpp CLI is bundled by the setup script for macOS. Build from source with
+- No prebuilt local transcription CLI is bundled by the setup script for macOS. Build from source with
   CMake (release b5907 or newer), or install `whisper-cli` plus dylibs in `.tools/whisper/bin/`
   and set `SONDER_WHISPER_BIN` / `SONDER_WHISPER_MODEL` as needed.
 - Apple Silicon and Intel are both intended targets; neither has been verified here.
@@ -102,7 +102,7 @@ links are a future polish item.
 - Rust: stable 1.85+ (the workspace uses edition 2021; `Option::is_none_or` requires 1.82).
 - Tauri: 2.13.x (CLI 2.13.x, `tauri-build` 2.8.x).
 - FFmpeg: tested with n9.1; flags used are long-standing and should work on FFmpeg 6+.
-- whisper.cpp: prebuilt b5907 (reports version 1.9.6). JSON output format is parsed defensively
+- local transcription: prebuilt b5907 (reports version 1.9.6). JSON output format is parsed defensively
   with offsets and timestamp fallback.
 - Node/Bun: Vite 8 requires Node 20.19+ or 22.12+; Bun 1.x is used for scripts and lockfile.
 - Linux system libraries: WebKitGTK 4.1, GTK 3, libsoup 3, ALSA, PipeWire client libraries,

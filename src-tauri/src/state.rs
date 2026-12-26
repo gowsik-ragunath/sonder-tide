@@ -8,8 +8,14 @@ use sonder_core::service::Recorder;
 
 use crate::server::ServerInfo;
 
-/// One queued transcription job: recording id and optional spoken language.
-pub type TranscriptionJob = (String, Option<String>);
+/// One queued post-recording job. The video is already finalized when this
+/// runs; the worker extracts the poster and optionally transcribes.
+#[derive(Clone, Debug)]
+pub struct TranscriptionJob {
+    pub id: String,
+    pub language: Option<String>,
+    pub transcribe: bool,
+}
 
 pub struct AppState {
     pub recorder: Arc<Recorder>,
