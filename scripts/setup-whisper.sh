@@ -102,6 +102,17 @@ fi
 if [[ -x "${BIN_PATH}" ]]; then
   echo "  version: $("${BIN_PATH}" --version 2>&1 | head -n 1)"
 fi
+
+# Also mirror tools into Tauri's app-data folder so packaged builds (deb,
+# AppImage, installed app menu launches) discover whisper without needing the
+# source tree as the working directory.
+APP_DATA_DIR="${SONDER_APP_DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/com.sondertide.app}"
+if [[ -x "${BIN_PATH}" && -f "${MODEL_PATH}" ]]; then
+  mkdir -p "${APP_DATA_DIR}/tools/whisper" "${APP_DATA_DIR}/models"
+  cp -a "${WHISPER_BIN_DIR}/." "${APP_DATA_DIR}/tools/whisper/"
+  cp -f "${MODEL_PATH}" "${APP_DATA_DIR}/models/${MODEL_NAME}"
+  echo "  copied tools into ${APP_DATA_DIR}"
+fi
 echo
 echo "Done. Transcription will be available the next time the app starts."
 echo "Model: ${MODEL_PATH}"

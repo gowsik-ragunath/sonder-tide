@@ -66,6 +66,17 @@ if (Test-Path $BinPath) {
   Write-Host "Build whisper.cpp with CMake and copy whisper-cli.exe plus its DLLs into $BinDir."
 }
 
+$AppDataDir = if ($env:SONDER_APP_DATA_DIR) { $env:SONDER_APP_DATA_DIR } else { Join-Path $env:APPDATA "com.sondertide.app" }
+if ((Test-Path $BinPath) -and (Test-Path $ModelPath)) {
+  $ToolsWhisper = Join-Path $AppDataDir "tools\whisper"
+  $AppModels = Join-Path $AppDataDir "models"
+  New-Item -ItemType Directory -Force -Path $ToolsWhisper | Out-Null
+  New-Item -ItemType Directory -Force -Path $AppModels | Out-Null
+  Copy-Item -Path (Join-Path $BinDir "*") -Destination $ToolsWhisper -Recurse -Force
+  Copy-Item -Path $ModelPath -Destination (Join-Path $AppModels $ModelName) -Force
+  Write-Host "  copied tools into $AppDataDir"
+}
+
 Write-Host ""
 Write-Host "Done. Restart Sonder Tide to pick up transcription."
 Write-Host "Model: $ModelPath"
