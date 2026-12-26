@@ -12,17 +12,23 @@ $ModelUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base
 $ModelSha = "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
 
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+$cacheDir = if ($env:SONDER_TOOLS_CACHE) { $env:SONDER_TOOLS_CACHE } else { Join-Path $env:LOCALAPPDATA "sonder-tide-tools" }
+New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
 $work = Join-Path ([IO.Path]::GetTempPath()) ("sonder-win-tools-" + [Guid]::NewGuid().ToString("N"))
 $stage = Join-Path $work "stage"
 New-Item -ItemType Directory -Force -Path (Join-Path $stage "tools\whisper"), (Join-Path $stage "models"), (Join-Path $stage "licenses") | Out-Null
 
 function Get-Checked([string]$Url, [string]$Dest, [string]$Label) {
+  if (Test-Path $Dest) {
+    Write-Host "Using cached $Label"
+    return
+  }
   Write-Host "Downloading $Label..."
   Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $Dest
 }
 
 try {
-  $ffZip = Join-Path $work "ffmpeg.zip"
+  $ffZip = Join-Path $cacheDir "ffmpeg-n9.1-win64-gpl.zip"
   Get-Checked $FfmpegUrl $ffZip "FFmpeg Windows build"
   $ffDir = Join-Path $work "ffmpeg"
   Expand-Archive -Path $ffZip -DestinationPath $ffDir -Force
@@ -33,7 +39,7 @@ try {
   $ffLicense = Join-Path $root.FullName "LICENSE.txt"
   if (Test-Path $ffLicense) { Copy-Item $ffLicense (Join-Path $stage "licenses\FFmpeg-LICENSE.txt") -Force }
 
-  $whZip = Join-Path $work "whisper.zip"
+  $whZip = Join-Path $cacheDir "whisper-b5907-x64.zip"
   Get-Checked $WhisperUrl $whZip "whisper.cpp"
   if ((Get-FileHash $whZip -Algorithm SHA256).Hash.ToLower() -ne $WhisperSha) {
     throw "whisper.cpp checksum mismatch"
@@ -44,7 +50,7 @@ try {
   if (-not $releaseDir) { throw "whisper archive did not contain a Release folder" }
   Copy-Item (Join-Path $releaseDir.FullName "*") (Join-Path $stage "tools\whisper") -Recurse -Force
 
-  $model = Join-Path $work "ggml-base-q5_1.bin"
+  $model = Join-Path $cacheDir "ggml-base-q5_1.bin"
   Get-Checked $ModelUrl $model "ggml-base-q5_1.bin"
   if ((Get-FileHash $model -Algorithm SHA256).Hash.ToLower() -ne $ModelSha) {
     throw "model checksum mismatch"

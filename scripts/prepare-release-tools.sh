@@ -28,6 +28,8 @@ check_sha() {
   fi
 }
 
+CACHE_DIR="${SONDER_TOOLS_CACHE:-${XDG_CACHE_HOME:-${HOME}/.cache}/sonder-tide-tools}"
+mkdir -p "${CACHE_DIR}"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/sonder-tools.XXXXXX")"
 trap 'rm -rf "${WORK}"' EXIT
 STAGE="${WORK}/stage"
@@ -35,8 +37,8 @@ mkdir -p "${STAGE}/tools/whisper" "${STAGE}/models" "${STAGE}/licenses"
 
 echo "Preparing Linux helper tools..."
 # FFmpeg + ffprobe
-FFMPEG_ARCHIVE="${FFMPEG_ARCHIVE:-${WORK}/ffmpeg.tar.xz}"
-if [[ -z "${FFMPEG_ARCHIVE_OVERRIDE:-}" && ! -f "${FFMPEG_ARCHIVE}" ]]; then
+FFMPEG_ARCHIVE="${FFMPEG_ARCHIVE:-${CACHE_DIR}/ffmpeg-n9.1-linux64-gpl.tar.xz}"
+if [[ ! -f "${FFMPEG_ARCHIVE}" ]]; then
   curl -fsSL --retry 3 --connect-timeout 20 -o "${FFMPEG_ARCHIVE}" "${FFMPEG_URL}"
 fi
 [[ -f "${FFMPEG_ARCHIVE}" ]] || { echo "FFmpeg archive not found." >&2; exit 1; }
@@ -51,7 +53,7 @@ if [[ -f "${FFDIR}/LICENSE.txt" ]]; then
 fi
 
 # whisper.cpp CLI + shared libraries
-WHISPER_ARCHIVE="${WHISPER_ARCHIVE:-${WORK}/whisper.tar.gz}"
+WHISPER_ARCHIVE="${WHISPER_ARCHIVE:-${CACHE_DIR}/whisper-b5907-ubuntu-x64.tar.gz}"
 if [[ ! -f "${WHISPER_ARCHIVE}" ]]; then
   curl -fsSL --retry 3 --connect-timeout 20 -o "${WHISPER_ARCHIVE}" "${WHISPER_URL}"
 fi
@@ -66,7 +68,7 @@ if [[ -f "${WDIR}/LICENSE" ]]; then
 fi
 
 # Quantized multilingual base model
-MODEL_PATH="${MODEL_PATH:-${WORK}/ggml-base-q5_1.bin}"
+MODEL_PATH="${MODEL_PATH:-${CACHE_DIR}/ggml-base-q5_1.bin}"
 if [[ ! -f "${MODEL_PATH}" ]]; then
   curl -fsSL --retry 3 --connect-timeout 20 -o "${MODEL_PATH}" "${MODEL_URL}"
 fi
