@@ -9,7 +9,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use sonder_core::capture::{list_devices, DeviceLists};
 use sonder_core::config::RecordingConfig;
-use sonder_core::library::{Recording, TranscriptStatus};
+use sonder_core::library::Recording;
 use sonder_core::transcript::Transcript;
 
 use crate::state::{AppState, TranscriptionJob};
@@ -102,10 +102,11 @@ pub async fn stop_recording(
         "library://changed",
         serde_json::json!({ "id": recording.id, "reason": "recording-saved" }),
     );
-    let should_transcribe = recording.status == sonder_core::library::RecordingStatus::Ready
-        && recording.transcript_status == TranscriptStatus::Pending
-        && recording.has_microphone;
-    schedule_post_processing(app, recording.id.clone(), language, should_transcribe);
+    // Only poster extraction is queued now. The preview page starts
+    // transcription after the video metadata is loaded, so the video becomes
+    // visible and playable first.
+    let _ = language;
+    schedule_post_processing(app, recording.id.clone(), None, false);
     Ok(recording)
 }
 

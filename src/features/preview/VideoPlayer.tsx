@@ -17,6 +17,7 @@ interface VideoPlayerProps {
   captionsOn: boolean;
   seekRequest: SeekRequest | null;
   onTime: (seconds: number) => void;
+  onReady?: () => void;
 }
 
 /**
@@ -29,6 +30,7 @@ export function VideoPlayer({
   captionsOn,
   seekRequest,
   onTime,
+  onReady,
 }: VideoPlayerProps) {
   const [url, setUrl] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -44,6 +46,9 @@ export function VideoPlayer({
   const lastNonce = useRef<number>(-1);
   const onTimeRef = useRef(onTime);
   onTimeRef.current = onTime;
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
+  const readyReported = useRef(false);
 
   const mock = isMockUrl(url);
   const hasVideo = recording.hasVideo;
@@ -52,6 +57,7 @@ export function VideoPlayer({
   // player requests the full MP4 only for this route.
   useEffect(() => {
     let cancelled = false;
+    readyReported.current = false;
     setUrl(null);
     setLoadFailed(false);
     if (!hasVideo) return;
@@ -161,6 +167,10 @@ export function VideoPlayer({
   const onLoadedMetadata = () => {
     const video = videoRef.current;
     if (!video) return;
+    if (!readyReported.current) {
+      readyReported.current = true;
+      onReadyRef.current?.();
+    }
     if (Number.isFinite(video.duration) && video.duration > 0) setDuration(video.duration);
     if (pendingSeek.current !== null) {
       const target = clamp(pendingSeek.current, 0, Math.max(video.duration || duration, 0.01));

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -47,8 +47,10 @@ export function PreviewPage() {
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const autoTranscriptionStarted = useRef(false);
 
   useEffect(() => {
+    autoTranscriptionStarted.current = false;
     setCaptionsOn(true);
     setPlayheadMs(0);
     setSeekRequest(null);
@@ -111,6 +113,19 @@ export function PreviewPage() {
   const handleSeekFromTranscript = (ms: number) => {
     setPlayheadMs(ms);
     setSeekRequest({ seconds: ms / 1000 + 0.01, nonce: Date.now() });
+  };
+
+  const startPendingTranscription = () => {
+    if (!id || autoTranscriptionStarted.current) return;
+    const { recording } = detail;
+    if (recording.transcriptStatus !== "pending" || !recording.hasMicrophone) return;
+    autoTranscriptionStarted.current = true;
+    void bridge
+      .retryTranscription(id, loadTranscriptionLanguage())
+      .then(() => refresh())
+      .catch(() => {
+        autoTranscriptionStarted.current = false;
+      });
   };
 
   const handleRetry = async () => {
@@ -243,6 +258,7 @@ export function PreviewPage() {
                       captionsOn={showCaptions}
                       seekRequest={seekRequest}
                       onTime={(seconds) => setPlayheadMs(seconds * 1000)}
+                      onReady={startPendingTranscription}
                     />
                   ) : (
                     <UnavailableStage recording={recording} />
