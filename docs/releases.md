@@ -3,17 +3,16 @@
 ## Linux: build and test a local release
 
 Linux release artifacts are built locally. Requires Bun, Rust, the Tauri Linux
-dependencies, and `patchelf` (the example below uses `/tmp/opencode/bin`; adjust if
-`patchelf` is installed elsewhere).
+dependencies, and `patchelf` (put its directory on `PATH` if it is not installed globally).
 
 ```bash
-cd /home/gowsik/Projects/sonder-tide
+cd /path/to/sonder-tide
 
 VERSION=$(grep -m1 '"version"' src-tauri/tauri.conf.json | sed -E 's/.*"version": "([^"]+)".*/\1/')
 
 mkdir -p dist-release
 
-PATH="/tmp/opencode/bin:$PATH" APPIMAGE_EXTRACT_AND_RUN=1 \
+PATH="/path/to/patchelf/bin:$PATH" APPIMAGE_EXTRACT_AND_RUN=1 \
   bun run tauri build --bundles appimage
 
 cp "target/release/bundle/appimage/Sonder Tide_${VERSION}_amd64.AppImage" \
