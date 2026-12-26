@@ -9,7 +9,7 @@ use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
 use std::sync::OnceLock;
 use std::thread::{self, JoinHandle};
@@ -18,6 +18,7 @@ use std::time::{Duration, Instant};
 use anyhow::{anyhow, bail, Context, Result};
 
 use crate::config::{Quality, RecordingConfig};
+use crate::media::helper_command;
 
 #[derive(Clone, Debug)]
 pub struct EncoderSettings {
@@ -162,7 +163,7 @@ fn probe_encoder(ffmpeg: &Path, encoder: &str) -> bool {
         "null".into(),
         "-".into(),
     ]);
-    Command::new(ffmpeg)
+    helper_command(ffmpeg)
         .args(&args)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -224,7 +225,7 @@ impl FfmpegEncoder {
 
         let args = build_args(part_path, settings, video_port, audio_port);
         eprintln!("[sonder] video encoder: {}", encoder_name(settings));
-        let mut command = Command::new(&settings.ffmpeg);
+        let mut command = helper_command(&settings.ffmpeg);
         command
             .args(&args)
             .stdin(Stdio::null())
@@ -533,7 +534,7 @@ pub fn remux_faststart(ffmpeg: &Path, input: &Path, output: &Path) -> Result<()>
     if let Some(parent) = output.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let output_status = Command::new(ffmpeg)
+    let output_status = helper_command(ffmpeg)
         .args([
             "-hide_banner".into(),
             "-loglevel".into(),
@@ -566,7 +567,7 @@ pub fn remux_faststart(ffmpeg: &Path, input: &Path, output: &Path) -> Result<()>
 
 /// Extract a single JPEG poster frame from the finished video.
 pub fn extract_poster(ffmpeg: &Path, video: &Path, poster: &Path) -> Result<()> {
-    let status = Command::new(ffmpeg)
+    let status = helper_command(ffmpeg)
         .args([
             "-hide_banner".into(),
             "-loglevel".into(),
@@ -599,7 +600,7 @@ pub fn extract_poster(ffmpeg: &Path, video: &Path, poster: &Path) -> Result<()> 
 
 /// Extract mono 16 kHz PCM WAV for whisper.cpp.
 pub fn extract_transcription_audio(ffmpeg: &Path, video: &Path, wav: &Path) -> Result<()> {
-    let status = Command::new(ffmpeg)
+    let status = helper_command(ffmpeg)
         .args([
             "-hide_banner".into(),
             "-loglevel".into(),
@@ -631,7 +632,7 @@ pub fn extract_transcription_audio(ffmpeg: &Path, video: &Path, wav: &Path) -> R
 
 /// Soft-mux a WebVTT subtitle track into a copy of the final video.
 pub fn attach_subtitles(ffmpeg: &Path, video: &Path, vtt: &Path, output: &Path) -> Result<()> {
-    let status = Command::new(ffmpeg)
+    let status = helper_command(ffmpeg)
         .args([
             "-hide_banner".into(),
             "-loglevel".into(),
@@ -672,6 +673,7 @@ pub fn attach_subtitles(ffmpeg: &Path, video: &Path, vtt: &Path, output: &Path) 
 mod tests {
     use super::*;
     use crate::config::Resolution;
+    use std::process::Command;
 
     fn ffmpeg_available() -> bool {
         Command::new("ffmpeg")

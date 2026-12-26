@@ -4,15 +4,13 @@
 //! streaming or provisional path in v1, which keeps caption timestamps honest
 //! and keeps the recording pipeline free of CPU contention from speech models.
 
-use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::Command;
-
 use anyhow::{anyhow, bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::fs;
+use std::path::{Path, PathBuf};
 
-use crate::media::ToolPaths;
+use crate::media::{helper_command, ToolPaths};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -189,7 +187,7 @@ pub fn run_whisper(
         .unwrap_or("auto");
     let threads = threads.clamp(1, 16).to_string();
     let prefix = out_prefix.to_string_lossy().to_string();
-    let output = Command::new(whisper)
+    let output = helper_command(whisper)
         .args([
             "-m",
             &model.to_string_lossy(),

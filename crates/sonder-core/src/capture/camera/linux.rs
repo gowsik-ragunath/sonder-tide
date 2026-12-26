@@ -17,6 +17,7 @@ use anyhow::{anyhow, Result};
 
 use crate::capture::FrameSlot;
 use crate::frame::RgbaFrame;
+use crate::media::helper_command;
 
 const MAX_WIDTH: f32 = 1280.0;
 const MAX_HEIGHT: f32 = 720.0;
@@ -108,7 +109,7 @@ fn probe_v4l2(index: u32, attempt: V4l2Attempt) -> Option<(u32, u32)> {
         return None;
     }
 
-    let mut command = Command::new(ffprobe_binary());
+    let mut command = helper_command(ffprobe_binary());
     command.args(["-v", "error"]);
     append_input_args(&mut command, attempt);
     command.args([
@@ -253,7 +254,7 @@ pub fn capture(
         (out_w, out_h, filter)
     };
 
-    let mut command = Command::new(ffmpeg_binary());
+    let mut command = helper_command(ffmpeg_binary());
     command.args([
         "-hide_banner",
         "-loglevel",

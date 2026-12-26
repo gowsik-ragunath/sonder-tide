@@ -3,6 +3,7 @@
 //! transcription is requested.
 
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 #[derive(Clone, Debug)]
 pub struct ToolPaths {
@@ -133,4 +134,16 @@ impl ToolPaths {
         self.whisper_bin.as_ref().is_some_and(|p| p.is_file())
             && self.whisper_model.as_ref().is_some_and(|p| p.is_file())
     }
+}
+
+/// Build a command for an external helper (FFmpeg, ffprobe, whisper-cli)
+/// without inheriting an AppImage's bundled `LD_LIBRARY_PATH`. Bundled tools
+/// find their own libraries via static linking or `$ORIGIN` runpaths, while
+/// system tools must resolve libraries from the host instead of mixing in
+/// AppImage libraries from another distro.
+pub fn helper_command(program: impl AsRef<std::ffi::OsStr>) -> Command {
+    let mut command = Command::new(program);
+    #[cfg(target_os = "linux")]
+    command.env_remove("LD_LIBRARY_PATH");
+    command
 }
