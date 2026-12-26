@@ -15,5 +15,12 @@ src-tauri/binaries/whisper/
 models/
 
 .tools/
+
+# Installer artifacts
+*.AppImage
+*.deb
+*.rpm
+*.dmg
+*.exe
 .playwright-mcp/
 .opencode/
