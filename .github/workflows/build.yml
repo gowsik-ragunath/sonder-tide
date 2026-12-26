@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   linux:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -32,7 +32,7 @@ jobs:
             libssl-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
             gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
             gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav \
-            gstreamer1.0-tools libfuse2 squashfs-tools xz-utils
+            gstreamer1.0-tools squashfs-tools xz-utils
       - name: Install JS dependencies
         run: bun install --frozen-lockfile
       - name: Build Linux app bundles
