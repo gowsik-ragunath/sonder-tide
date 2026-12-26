@@ -3947,7 +3947,7 @@ dependencies = [
 
 [[package]]
 name = "sonder-core"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3968,7 +3968,7 @@ dependencies = [
 
 [[package]]
 name = "sonder-tide"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "anyhow",
  "axum",
