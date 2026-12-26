@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Sonder Tide",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "identifier": "com.sondertide.app",
   "build": {
     "beforeDevCommand": "bun run dev",
@@ -71,6 +71,11 @@
           "/usr/share/icons/hicolor/512x512/apps/com.sondertide.app.png": "icons/icon.png"
         },
         "bundleMediaFramework": true
+      }
+    },
+    "windows": {
+      "nsis": {
+        "installerHooks": "windows/installer-hooks.nsh"
       }
     }
   }

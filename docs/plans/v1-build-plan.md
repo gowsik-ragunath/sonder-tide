@@ -214,6 +214,7 @@ and mobile.
   Cargo profiles use line-table debug info, targeted dependency optimization, an unoptimized test
   profile, and release thin LTO with 16 codegen units for faster builds.
 - 0.1.7 one-click install: added GitHub Releases workflow publishing stable Linux AppImage/tools/SHA256SUMS plus Windows and macOS bundles. `install.sh` downloads the AppImage and a self-contained FFmpeg + whisper.cpp + quantized model tool bundle, verifies checksums, extracts the AppImage into `~/.local/share/sonder-tide`, installs tools into app data, and creates the desktop launcher. Tool discovery now prefers bundled FFmpeg/ffprobe in app data.
+- 0.1.9 Windows one-click dependencies: the NSIS installer runs a post-install hook that downloads `SonderTide-windows-tools-x86_64.zip` and its checksum from GitHub Releases into `%APPDATA%\com.sondertide.app`, installing FFmpeg, ffprobe, whisper.cpp, and the model automatically. Windows release workflow packages and uploads the tool bundle. macOS dmg remains disabled.
 - Remaining before v1 can ship: real microphone capture verification, real-device recording on
   each OS and permission flows, detection milestone, encoder collapse watchdog, close-window
   confirmation, packaging/signing, CI, and shareable copies of installers.

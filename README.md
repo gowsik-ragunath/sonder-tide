@@ -23,7 +23,7 @@ curl -fsSL -o /tmp/sonder-install.sh https://raw.githubusercontent.com/gowsik-ra
 bash /tmp/sonder-install.sh
 ```
 
-Windows `.exe` and macOS `.dmg` installers are published with each tagged release. On Linux the AppImage and `.deb` are also available directly from GitHub Releases.
+Windows `.exe` installer downloads FFmpeg, whisper.cpp, and the transcription model into the user app-data folder during installation. macOS `.dmg` packaging is disabled for now. On Linux the AppImage and `.deb` are also available directly from GitHub Releases.
 
 ## Requirements
 
@@ -47,7 +47,7 @@ Use `bun run dev` for the browser preview with generated sample data.
 bun run app:build
 ```
 
-Bundles are configured for `.deb` and AppImage on Linux, NSIS `.exe` on Windows, and `.dmg` on macOS. The GitHub Actions workflow in `.github/workflows/build.yml` builds each platform on a native runner.
+Bundles are configured for `.deb` and AppImage on Linux and NSIS `.exe` on Windows. The GitHub Actions workflow in `.github/workflows/build.yml` builds Linux and Windows releases; macOS `.dmg` packaging is disabled for now.
 
 On Linux, run `bash scripts/install-dev-desktop.sh` once after the first development build to register the taskbar icon and desktop entry.
 
