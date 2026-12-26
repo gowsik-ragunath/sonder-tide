@@ -28,8 +28,11 @@ jobs:
             libxcb1-dev libxcb-randr0-dev libxcb-shm0-dev libxcb-image0-dev \
             libxcb-xfixes0-dev libxcb-shape0-dev libxcb-composite0-dev \
             libxcb-damage0-dev libxcb-present-dev libxcb-render0-dev \
-            libxcb-xinerama0-dev libx11-dev libxrandr-dev \
-            libfuse2 squashfs-tools xz-utils
+            libxcb-xinerama0-dev libxcb-xkb-dev libx11-dev libxrandr-dev \
+            libssl-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav \
+            gstreamer1.0-tools libfuse2 squashfs-tools xz-utils
       - name: Install JS dependencies
         run: bun install --frozen-lockfile
       - name: Build Linux app bundles
