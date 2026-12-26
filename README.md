@@ -23,6 +23,8 @@ curl -fsSL -o install.sh https://raw.githubusercontent.com/gowsik-ragunath/sonde
 bash install.sh
 ```
 
+If no prebuilt Linux bundle is published, the same installer builds the app from source. Cloning the repository and running `bash install.sh` works the same way.
+
 Windows `.exe` installer downloads FFmpeg and the transcription tools and model into the user app-data folder during installation.
 
 ## Requirements
