@@ -4,6 +4,7 @@
 export type Resolution = "720p" | "1080p";
 export type Quality = "compact" | "balanced" | "high";
 export type PipCorner = "topLeft" | "topRight" | "bottomLeft" | "bottomRight";
+export type ScreenCaptureMode = "display" | "window";
 export type TranscriptionLanguage =
   | "auto"
   | "en"
@@ -29,6 +30,7 @@ export interface RecordingConfig {
   pipCorner: PipCorner;
   detection: boolean;
   transcriptionLanguage: TranscriptionLanguage;
+  screenCaptureMode: ScreenCaptureMode;
 }
 
 export interface SourceOption {

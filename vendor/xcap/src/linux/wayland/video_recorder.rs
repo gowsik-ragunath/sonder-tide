@@ -466,7 +466,12 @@ async fn open_portal(monitor: &ImplMonitor) -> XCapResult<(Session<Screencast>, 
         .await
         .map_err(|e| XCapError::new(e.to_string()))?;
 
-    let options = SelectSourcesOptions::default().set_sources(SourceType::MONITOR);
+    let source_type = if wants_window_capture() {
+        SourceType::WINDOW
+    } else {
+        SourceType::MONITOR
+    };
+    let options = SelectSourcesOptions::default().set_sources(source_type);
     proxy
         .select_sources(&session, options)
         .await
@@ -605,6 +610,12 @@ async fn open_mutter(connector: &str) -> zbus::Result<(zbus::Connection, StreamT
     Ok((connection, target))
 }
 
+fn wants_window_capture() -> bool {
+    env::var("XCAP_WAYLAND_SOURCE")
+        .map(|value| value.eq_ignore_ascii_case("window"))
+        .unwrap_or(false)
+}
+
 fn is_gnome_session() -> bool {
     ["XDG_CURRENT_DESKTOP", "XDG_SESSION_DESKTOP"]
         .iter()
@@ -621,7 +632,8 @@ impl WaylandVideoRecorder {
         let (delivery, mut receiver) = DeliveryGate::new(2, None, None);
         let (control, control_rx) = channel::channel();
         let (ready, ready_rx) = mpsc::sync_channel(1);
-        let native = if is_kde_session() {
+        let window_capture = wants_window_capture();
+        let native = if !window_capture && is_kde_session() {
             let ImplMonitor::Wayland(output) = &monitor else {
                 return Err(XCapError::new(
                     "KWin recording requires a native Wayland output",
@@ -637,7 +649,7 @@ impl WaylandVideoRecorder {
                 .serial()
                 .map_or_else(|| StreamTarget::Node(native.node()), StreamTarget::Serial);
             (None, None, target)
-        } else if is_gnome_session() {
+        } else if !window_capture && is_gnome_session() {
             let ImplMonitor::Wayland(output) = &monitor else {
                 return Err(XCapError::new(
                     "Mutter recording requires a native Wayland output",

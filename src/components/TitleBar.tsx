@@ -92,9 +92,6 @@ export function TitleBar() {
       <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
         {isTauri ? (
           <>
-            <span className="micro-label mr-2 hidden text-[9px] text-cream-100/40 lg:inline">
-              Private by default
-            </span>
             <div className="no-drag flex items-center gap-0.5">
               <button
                 type="button"

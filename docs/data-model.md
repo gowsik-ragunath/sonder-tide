@@ -164,9 +164,11 @@ interface RecordingConfig {
   detection: boolean;               // reserved; currently ignored
   transcriptionLanguage: "auto" | "en" | "es" | "fr" | "de" | "pt" | "it"
     | "hi" | "ja" | "zh" | "ko" | "ru" | "ar";
+  screenCaptureMode: "display" | "window";
 }
 ```
 
+`screenCaptureMode: "window"` asks the Wayland screen-sharing portal for a single window.
 Validation requires at least one of `screenSource` or `cameraSource` (even in demo mode).
 With `useDemo` true, ids are ignored and whichever source toggles are non-null get generated
 counterparts. Camera and microphone ids must parse as unsigned integers outside demo mode.

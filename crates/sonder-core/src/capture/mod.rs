@@ -140,6 +140,17 @@ impl CaptureRuntime {
                 .screen_source
                 .clone()
                 .unwrap_or_else(|| "display".into());
+            #[cfg(target_os = "linux")]
+            {
+                // xcap's Wayland backend reads this before opening the screen
+                // recorder. Window mode forces the desktop portal picker and
+                // asks it for a single window instead of a monitor.
+                let mode = match config.screen_capture_mode {
+                    crate::config::ScreenCaptureMode::Window => "window",
+                    crate::config::ScreenCaptureMode::Display => "monitor",
+                };
+                std::env::set_var("XCAP_WAYLAND_SOURCE", mode);
+            }
             screen::spawn_screen(Arc::clone(&slot), Arc::clone(&runtime.stop), source_id);
             runtime.screen = Some(slot);
         }

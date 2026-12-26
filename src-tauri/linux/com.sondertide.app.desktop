@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Sonder Tide
+Comment=Local-first screen, camera, and microphone recorder
+Exec=sonder-tide
+Icon=com.sondertide.app
+Terminal=false
+Categories=AudioVideo;Recorder;
+StartupNotify=true
+StartupWMClass=com.sondertide.app

@@ -176,3 +176,24 @@ chosen encoder (the default `libx264` path is GPL; hardware encoders and LGPL FF
 different terms). whisper.cpp is MIT; the multilingual base model is downloaded from the
 whisper.cpp model collection under its own terms. `xcap`, `nokhwa`, `cpal`, Tauri, and the Rust
 crates used here have their own licenses.
+
+## Builds and packaging
+
+`bun run app:build` uses the Tauri bundler. Desktop-specific config lives in
+`src-tauri/tauri.conf.json`:
+
+- Linux: Debian package (`.deb`), RPM (`.rpm`), and AppImage. The desktop entry and icons use the
+  GTK application id `com.sondertide.app`, so Wayland taskbars match the window to the Sonder
+  Tide icon. For local development, run `bash scripts/install-dev-desktop.sh` once after the first
+  debug build so the taskbar shows the app icon instead of a generic placeholder.
+- Windows: NSIS setup executable (`.exe`). Build on Windows or a Windows CI runner.
+- macOS: `.app` and `.dmg`. Build on macOS or a macOS CI runner; Signing and notarization require
+  an Apple Developer certificate.
+
+Windows and macOS bundles cannot be cross-compiled from Linux. The bundled
+`.github/workflows/build.yml` workflow builds Linux bundles, the Windows `.exe`, and the macOS
+`.dmg` on native runners and uploads them as artifacts. It runs on manual dispatch or version tags.
+Packaged builds do not include FFmpeg or the whisper.cpp model; install FFmpeg on the system and
+run the whisper setup script or set `SONDER_FFMPEG`, `SONDER_WHISPER_BIN`, and
+`SONDER_WHISPER_MODEL`.
+

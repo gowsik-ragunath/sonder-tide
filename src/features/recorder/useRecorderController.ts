@@ -28,6 +28,7 @@ const EMPTY_CONFIG: RecordingConfig = {
   pipCorner: "bottomRight",
   detection: false,
   transcriptionLanguage: "auto",
+  screenCaptureMode: "display",
 };
 
 function errorMessage(error: unknown): string {

@@ -26,6 +26,7 @@ fn config() -> RecordingConfig {
         pip_corner: PipCorner::BottomRight,
         detection: false,
         transcription_language: None,
+        screen_capture_mode: Default::default(),
     }
 }
 

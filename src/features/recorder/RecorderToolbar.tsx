@@ -18,6 +18,7 @@ import type {
   Quality,
   RecordingConfig,
   Resolution,
+  ScreenCaptureMode,
   TranscriptionLanguage,
 } from "@/lib/contracts";
 import { cn } from "@/lib/format";
@@ -174,14 +175,34 @@ export function RecorderToolbar({ controller, devices }: ToolbarProps) {
                   update({ screenSource: checked ? id : null });
                 }}
               />
-              <DeviceSelect
-                label="Display"
-                value={config.screenSource}
-                placeholder="Choose a display"
-                options={devices?.screens ?? []}
-                disabled={!config.screenSource || demoActive}
-                onChange={(value) => update({ screenSource: value })}
-              />
+              <div className="mt-4">
+                <FieldLabel>Capture area</FieldLabel>
+                <Segmented
+                  value={config.screenCaptureMode}
+                  options={[
+                    { value: "display", label: "Whole screen" },
+                    { value: "window", label: "Single window" },
+                  ]}
+                  onChange={(value) =>
+                    update({ screenCaptureMode: value as ScreenCaptureMode })
+                  }
+                />
+              </div>
+              {config.screenCaptureMode === "display" ? (
+                <DeviceSelect
+                  label="Display"
+                  value={config.screenSource}
+                  placeholder="Choose a display"
+                  options={devices?.screens ?? []}
+                  disabled={!config.screenSource || demoActive}
+                  onChange={(value) => update({ screenSource: value })}
+                />
+              ) : (
+                <Hint>
+                  On Wayland, the system screen-sharing picker opens when preview starts so you
+                  can choose one window. Other platforms capture the selected display for now.
+                </Hint>
+              )}
               {devices?.screenHint && <Hint>{devices.screenHint}</Hint>}
               {demoActive && <DemoNote />}
             </Popover>

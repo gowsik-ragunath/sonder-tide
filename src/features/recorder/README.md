@@ -65,6 +65,8 @@ idle -> preparing -> preview -> arming -> recording -> stopping -> (navigate to 
   and the engine emits status once per second instead of every 180 ms. Keep new recording UI
   static or make it opt out of `recording-mode` only with a measured reason; continuous animation
   also creates desktop damage that forces screen capture to keep decoding frames.
+- The Screen popover offers Whole screen and Single window. On Wayland, Single window uses the
+  desktop portal picker to choose one window; other platforms currently keep display capture.
 - Output and capture run at 24 fps (`EngineManager` `FPS`, encoder settings, camera FFmpeg,
   synthetic demo, mock bridge).
 - Escape stops a preview, never an active recording.

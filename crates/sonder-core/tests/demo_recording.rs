@@ -42,6 +42,7 @@ fn demo_recording_runs_through_preview_record_and_finalize() {
         pip_corner: PipCorner::BottomRight,
         detection: false,
         transcription_language: None,
+        screen_capture_mode: Default::default(),
     };
 
     let session_id = recorder.prepare_preview(config).unwrap();

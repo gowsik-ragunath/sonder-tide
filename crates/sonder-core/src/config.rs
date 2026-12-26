@@ -33,6 +33,10 @@ pub struct RecordingConfig {
     /// Spoken language for final captions. `None` or `"auto"` detects it.
     #[serde(default)]
     pub transcription_language: Option<String>,
+    /// Capture the whole display or a single window. On Wayland window mode
+    /// opens the desktop portal's window picker.
+    #[serde(default)]
+    pub screen_capture_mode: ScreenCaptureMode,
 }
 
 impl Default for RecordingConfig {
@@ -47,6 +51,7 @@ impl Default for RecordingConfig {
             pip_corner: PipCorner::BottomRight,
             detection: false,
             transcription_language: None,
+            screen_capture_mode: ScreenCaptureMode::Display,
         }
     }
 }
@@ -90,6 +95,14 @@ impl RecordingConfig {
         }
         Ok(())
     }
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum ScreenCaptureMode {
+    #[default]
+    Display,
+    Window,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Default)]
