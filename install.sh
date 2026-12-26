@@ -54,6 +54,12 @@ mv "${WORK}/squashfs-root" "${APP_DIR}/app.new"
 rm -rf "${APP_DIR}/app"
 mv "${APP_DIR}/app.new" "${APP_DIR}/app"
 
+# Ensure APPDIR is exported before the GStreamer AppRun hook runs. Without
+# this the GStreamer hook points at host plugins while loading bundled libs.
+if [[ -f "${APP_DIR}/app/AppRun" ]] && ! grep -q '^export APPDIR=' "${APP_DIR}/app/AppRun"; then
+  sed -i '/^this_dir=/a export APPDIR="${APPDIR:-$this_dir}"' "${APP_DIR}/app/AppRun"
+fi
+
 echo "Installing helper tools into ${APP_DATA}..."
 tar -xJf "${WORK}/${TOOLS_NAME}" -C "${APP_DATA}"
 chmod +x "${APP_DATA}/tools/ffmpeg" "${APP_DATA}/tools/ffprobe" "${APP_DATA}/tools/whisper/whisper-cli" 2>/dev/null || true

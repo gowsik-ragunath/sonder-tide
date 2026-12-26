@@ -68,7 +68,8 @@
         "files": {
           "/usr/share/applications/Sonder Tide.desktop": "linux/com.sondertide.app.desktop",
           "/usr/share/applications/com.sondertide.app.desktop": "linux/com.sondertide.app.desktop",
-          "/usr/share/icons/hicolor/512x512/apps/com.sondertide.app.png": "icons/icon.png"
+          "/usr/share/icons/hicolor/512x512/apps/com.sondertide.app.png": "icons/icon.png",
+          "/apprun-hooks/00-appdir.sh": "linux/00-appdir.sh"
         },
         "bundleMediaFramework": true
       }
