@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Sonder Tide",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "identifier": "com.sondertide.app",
   "build": {
     "beforeDevCommand": "bun run dev",
@@ -69,7 +69,8 @@
           "/usr/share/applications/Sonder Tide.desktop": "linux/com.sondertide.app.desktop",
           "/usr/share/applications/com.sondertide.app.desktop": "linux/com.sondertide.app.desktop",
           "/usr/share/icons/hicolor/512x512/apps/com.sondertide.app.png": "icons/icon.png"
-        }
+        },
+        "bundleMediaFramework": true
       }
     }
   }
