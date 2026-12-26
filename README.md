@@ -62,4 +62,5 @@ Tauri 2, Rust, React 19, TypeScript, Vite, Tailwind CSS, SQLite, and FFmpeg.
 - [Data model](docs/data-model.md)
 - [Testing](docs/testing.md)
 - [Platform support](docs/platform-support.md)
+- [Releasing](docs/releases.md)
 - [Build plan](docs/plans/v1-build-plan.md)
