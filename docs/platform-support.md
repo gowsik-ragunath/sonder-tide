@@ -17,7 +17,7 @@ tested.
 | Generated test sources | Verified end-to-end in Tauri: preview, 1080p recording, remux, poster, playback, transcription | Same code path; not run on Windows yet | Same code path; not run on macOS yet |
 | FFmpeg encode/remux | Verified by Rust integration tests with system FFmpeg n9.1 (libx264/AAC) and by a real Tauri recording | Requires `ffmpeg.exe` on PATH or `SONDER_FFMPEG`; unverified | Requires `ffmpeg` on PATH or `SONDER_FFMPEG`; unverified |
 | whisper.cpp CLI | Prebuilt b5907 Linux x86_64 installed by script and verified in the Tauri app and in the JFK speech integration test | Setup script downloads a prebuilt Windows x64 archive; unverified | Script does not bundle a prebuilt; build from source with CMake; unverified |
-| Bundle | `deb` dependency on `ffmpeg` declared; AppImage/rpm and release bundles untested | Installer creation and signing pending | Signing, hardened runtime, notarization pending |
+| Bundle | `deb` dependency on `ffmpeg` declared; AppImage and release bundles need release verification | Installer creation and signing pending | Signing, hardened runtime, notarization pending |
 
 ## Linux
 
@@ -44,7 +44,7 @@ tested.
 - The microphone is expected to appear through ALSA's PulseAudio/PipeWire plugin. Selecting a
   specific non-default device by index depends on `cpal`'s enumeration order, which can include
   ALSA "default", "pipewire", and hardware entries.
-- Packaging: prefer `deb`/`rpm` over sandboxed formats for v1. Flatpak/Snap portal permissions are
+- Packaging: prefer `deb`/AppImage over sandboxed formats for v1; RPM is not configured yet. Flatpak/Snap portal permissions are
   not tested and are out of scope for the first release.
 
 ## Windows

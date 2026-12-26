@@ -1,7 +1,7 @@
 {
   "name": "sonder-tide",
   "private": true,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "type": "module",
   "description": "Local-first screen, camera, and microphone recorder with post-recording transcription.",
   "scripts": {

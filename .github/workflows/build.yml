@@ -13,7 +13,7 @@ jobs:
       matrix:
         include:
           - os: ubuntu-22.04
-            bundles: deb,rpm,appimage
+            bundles: deb,appimage
             artifact: linux-bundles
           - os: windows-latest
             bundles: nsis
@@ -40,10 +40,12 @@ jobs:
             libxcb-xfixes0-dev libxcb-shape0-dev libxcb-composite0-dev \
             libxcb-damage0-dev libxcb-present-dev libxcb-render0-dev \
             libxcb-xinerama0-dev libx11-dev libxrandr-dev \
-            rpm libfuse2 squashfs-tools
+            libfuse2 squashfs-tools
       - name: Install JS dependencies
         run: bun install --frozen-lockfile
       - name: Build bundles
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
         run: bun run tauri build --bundles ${{ matrix.bundles }}
       - uses: actions/upload-artifact@v4
         with:
@@ -51,7 +53,6 @@ jobs:
           if-no-files-found: error
           path: |
             target/release/bundle/deb/*.deb
-            target/release/bundle/rpm/*.rpm
             target/release/bundle/appimage/*.AppImage
             target/release/bundle/nsis/*.exe
             target/release/bundle/dmg/*.dmg
