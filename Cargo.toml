@@ -33,9 +33,12 @@ opt-level = 0
 debug = "line-tables-only"
 
 [profile.release]
-codegen-units = 16
-lto = "thin"
+# No LTO and high codegen parallelism keep CI release builds fast; the
+# compositor and capture crates still compile with opt-level "s".
+codegen-units = 256
+lto = false
 opt-level = "s"
+debug = 0
 panic = "abort"
 strip = true
 

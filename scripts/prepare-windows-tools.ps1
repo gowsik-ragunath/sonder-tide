@@ -14,6 +14,14 @@ $ModelSha = "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $cacheDir = if ($env:SONDER_TOOLS_CACHE) { $env:SONDER_TOOLS_CACHE } else { Join-Path $env:LOCALAPPDATA "sonder-tide-tools" }
 New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
+$cachedZip = Join-Path $cacheDir "SonderTide-windows-tools-x86_64.zip"
+$cachedHash = "$cachedZip.sha256"
+if (Test-Path $cachedZip) {
+  Write-Host "Using cached Windows tool bundle"
+  Copy-Item $cachedZip (Join-Path $OutDir "SonderTide-windows-tools-x86_64.zip") -Force
+  Copy-Item $cachedHash (Join-Path $OutDir "SonderTide-windows-tools-x86_64.zip.sha256") -Force
+  return
+}
 $work = Join-Path ([IO.Path]::GetTempPath()) ("sonder-win-tools-" + [Guid]::NewGuid().ToString("N"))
 $stage = Join-Path $work "stage"
 New-Item -ItemType Directory -Force -Path (Join-Path $stage "tools\whisper"), (Join-Path $stage "models"), (Join-Path $stage "licenses") | Out-Null
@@ -57,12 +65,13 @@ try {
   }
   Copy-Item $model (Join-Path $stage "models\ggml-base-q5_1.bin") -Force
 
-  $zipPath = Join-Path $OutDir "SonderTide-windows-tools-x86_64.zip"
-  if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
-  Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zipPath -CompressionLevel Optimal
-  $hash = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLower()
-  Set-Content -Path "$zipPath.sha256" -Value $hash -NoNewline -Encoding ascii
-  Write-Host "Created $zipPath ($([math]::Round((Get-Item $zipPath).Length / 1MB, 1)) MB)"
+  if (Test-Path $cachedZip) { Remove-Item $cachedZip -Force }
+  Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $cachedZip -CompressionLevel Optimal
+  $hash = (Get-FileHash $cachedZip -Algorithm SHA256).Hash.ToLower()
+  Set-Content -Path $cachedHash -Value $hash -NoNewline -Encoding ascii
+  Copy-Item $cachedZip (Join-Path $OutDir "SonderTide-windows-tools-x86_64.zip") -Force
+  Copy-Item $cachedHash (Join-Path $OutDir "SonderTide-windows-tools-x86_64.zip.sha256") -Force
+  Write-Host "Created $cachedZip ($([math]::Round((Get-Item $cachedZip).Length / 1MB, 1)) MB)"
 } finally {
   Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
 }

@@ -35,6 +35,15 @@ trap 'rm -rf "${WORK}"' EXIT
 STAGE="${WORK}/stage"
 mkdir -p "${STAGE}/tools/whisper" "${STAGE}/models" "${STAGE}/licenses"
 
+TARGET="${OUT_DIR}/SonderTide-linux-tools-x86_64.tar.xz"
+CACHED_TARGET="${CACHE_DIR}/SonderTide-linux-tools-x86_64.tar.xz"
+if [[ -f "${CACHED_TARGET}" ]]; then
+  echo "Using cached $(basename "${CACHED_TARGET}")"
+  cp -f "${CACHED_TARGET}" "${TARGET}"
+  ls -lh "${TARGET}"
+  exit 0
+fi
+
 echo "Preparing Linux helper tools..."
 # FFmpeg + ffprobe
 FFMPEG_ARCHIVE="${FFMPEG_ARCHIVE:-${CACHE_DIR}/ffmpeg-n9.1-linux64-gpl.tar.xz}"
@@ -75,7 +84,7 @@ fi
 check_sha "${MODEL_PATH}" "${MODEL_SHA}" "ggml-base-q5_1.bin"
 cp -f "${MODEL_PATH}" "${STAGE}/models/ggml-base-q5_1.bin"
 
-TARGET="${OUT_DIR}/SonderTide-linux-tools-x86_64.tar.xz"
 echo "Packaging ${TARGET}..."
 tar -cf - -C "${STAGE}" . | xz -T0 -3 > "${TARGET}"
+cp -f "${TARGET}" "${CACHED_TARGET}"
 ls -lh "${TARGET}"
