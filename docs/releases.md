@@ -4,15 +4,16 @@
 
 Linux release assets:
 
-- `SonderTide-linux-x86_64.AppImage`
+- `SonderTide-linux-x86_64.tar.xz`
 - `SonderTide-linux-tools-x86_64.tar.xz` (FFmpeg, ffprobe, transcription CLI, model, notices)
 - `SHA256SUMS`
 - `install.sh`
 
-Build the AppImage with the Tauri CLI:
+Build the app bundle with the Tauri CLI and package the generated AppDir:
 
 ```bash
 bun run tauri build --bundles appimage
+tar -cf - -C "target/release/bundle/appimage/Sonder Tide.AppDir" . | xz -T0 -3 > dist-release/SonderTide-linux-x86_64.tar.xz
 ```
 
 Build the helper-tool bundle:
@@ -25,7 +26,7 @@ Publish the assets with GitHub Releases:
 
 ```bash
 gh release create "v${VERSION}" \
-  "dist-release/SonderTide-linux-x86_64.AppImage" \
+  "dist-release/SonderTide-linux-x86_64.tar.xz" \
   "dist-release/SonderTide-linux-tools-x86_64.tar.xz" \
   "dist-release/SHA256SUMS" \
   install.sh \

@@ -23,7 +23,7 @@ curl -fsSL -o install.sh https://raw.githubusercontent.com/gowsik-ragunath/sonde
 bash install.sh
 ```
 
-Windows `.exe` installer downloads FFmpeg and the transcription tools and model into the user app-data folder during installation. macOS `.dmg` packaging is disabled for now. On Linux the AppImage and `.deb` are also available directly from GitHub Releases.
+Windows `.exe` installer downloads FFmpeg and the transcription tools and model into the user app-data folder during installation.
 
 ## Requirements
 

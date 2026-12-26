@@ -10,6 +10,7 @@ DATA_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}"
 APP_DIR="${DATA_HOME}/sonder-tide"
 APP_DATA="${DATA_HOME}/com.sondertide.app"
 BIN_DIR="${HOME}/.local/bin"
+APP_TAR="SonderTide-linux-x86_64.tar.xz"
 APPIMAGE_NAME="SonderTide-linux-x86_64.AppImage"
 TOOLS_NAME="SonderTide-linux-tools-x86_64.tar.xz"
 
@@ -26,12 +27,20 @@ done
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/sonder-install.XXXXXX")"
 trap 'rm -rf "${WORK}"' EXIT
 echo "Downloading Sonder Tide from ${BASE}..."
-curl -fsSL --retry 3 --connect-timeout 20 -o "${WORK}/${APPIMAGE_NAME}" "${BASE}/${APPIMAGE_NAME}"
-curl -fsSL --retry 3 --connect-timeout 20 -o "${WORK}/${TOOLS_NAME}" "${BASE}/${TOOLS_NAME}"
 curl -fsSL --retry 3 --connect-timeout 20 -o "${WORK}/SHA256SUMS" "${BASE}/SHA256SUMS"
+if curl -fsSL --retry 3 --connect-timeout 20 -o "${WORK}/${APP_TAR}" "${BASE}/${APP_TAR}"; then
+  APP_ASSET="${APP_TAR}"
+  APP_FORMAT="tar"
+else
+  echo "No app tarball found; trying AppImage..."
+  curl -fsSL --retry 3 --connect-timeout 20 -o "${WORK}/${APPIMAGE_NAME}" "${BASE}/${APPIMAGE_NAME}"
+  APP_ASSET="${APPIMAGE_NAME}"
+  APP_FORMAT="appimage"
+fi
+curl -fsSL --retry 3 --connect-timeout 20 -o "${WORK}/${TOOLS_NAME}" "${BASE}/${TOOLS_NAME}"
 
 echo "Verifying downloads..."
-for asset in "${APPIMAGE_NAME}" "${TOOLS_NAME}"; do
+for asset in "${APP_ASSET}" "${TOOLS_NAME}"; do
   expected="$(awk -v name="${asset}" '$2 == name { print $1 }' "${WORK}/SHA256SUMS")"
   if [[ -z "${expected}" ]]; then
     echo "Checksum entry missing for ${asset}." >&2
@@ -46,11 +55,22 @@ done
 
 echo "Installing app to ${APP_DIR}..."
 mkdir -p "${APP_DIR}" "${APP_DATA}" "${BIN_DIR}"
-rm -rf "${WORK}/squashfs-root"
-chmod +x "${WORK}/${APPIMAGE_NAME}"
-(cd "${WORK}" && "./${APPIMAGE_NAME}" --appimage-extract >/dev/null)
+rm -rf "${WORK}/app-extracted"
+mkdir -p "${WORK}/app-extracted"
+if [[ "${APP_FORMAT}" == "tar" ]]; then
+  tar -xJf "${WORK}/${APP_TAR}" -C "${WORK}/app-extracted"
+else
+  chmod +x "${WORK}/${APPIMAGE_NAME}"
+  (cd "${WORK}" && "./${APPIMAGE_NAME}" --appimage-extract >/dev/null)
+  mv "${WORK}/squashfs-root/." "${WORK}/app-extracted/"
+  rm -rf "${WORK}/squashfs-root"
+fi
+if [[ ! -f "${WORK}/app-extracted/AppRun" ]]; then
+  echo "Downloaded app bundle is missing AppRun." >&2
+  exit 1
+fi
 rm -rf "${APP_DIR}/app.new"
-mv "${WORK}/squashfs-root" "${APP_DIR}/app.new"
+mv "${WORK}/app-extracted" "${APP_DIR}/app.new"
 rm -rf "${APP_DIR}/app"
 mv "${APP_DIR}/app.new" "${APP_DIR}/app"
 
