@@ -54,10 +54,14 @@ mv "${WORK}/squashfs-root" "${APP_DIR}/app.new"
 rm -rf "${APP_DIR}/app"
 mv "${APP_DIR}/app.new" "${APP_DIR}/app"
 
-# Ensure APPDIR is exported before the GStreamer AppRun hook runs. Without
-# this the GStreamer hook points at host plugins while loading bundled libs.
-if [[ -f "${APP_DIR}/app/AppRun" ]] && ! grep -q '^export APPDIR=' "${APP_DIR}/app/AppRun"; then
-  sed -i '/^this_dir=/a export APPDIR="${APPDIR:-$this_dir}"' "${APP_DIR}/app/AppRun"
+# Resolve symlinks to AppRun itself and export APPDIR before the GStreamer
+# AppRun hook runs. Without this the hook points at host plugins while loading
+# bundled libraries, and launching via ~/.local/bin/sonder-tide fails.
+if [[ -f "${APP_DIR}/app/AppRun" ]]; then
+  sed -i 's|^this_dir=.*|this_dir="$(dirname "$(readlink -f "$0")")"|' "${APP_DIR}/app/AppRun"
+  if ! grep -q '^export APPDIR=' "${APP_DIR}/app/AppRun"; then
+    sed -i '/^this_dir=/a export APPDIR="${APPDIR:-$this_dir}"' "${APP_DIR}/app/AppRun"
+  fi
 fi
 
 echo "Installing helper tools into ${APP_DATA}..."
