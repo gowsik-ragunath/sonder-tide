@@ -492,7 +492,12 @@ async fn open_portal(monitor: &ImplMonitor) -> XCapResult<(Session<Screencast>, 
         .ok_or_else(|| XCapError::new("no stream found / selected"))?;
     let selected_position = stream.position();
     let selected_size = stream.size();
-    let source_error = if monitor.current_wayland_bounds().ok() != Some([x, y, width, height]) {
+    // A window stream has no monitor position/size metadata, and its size is
+    // the window size rather than the output dimensions. Only verify monitor
+    // identity for whole-output capture.
+    let source_error = if wants_window_capture() {
+        None
+    } else if monitor.current_wayland_bounds().ok() != Some([x, y, width, height]) {
         Some("Monitor disconnected or moved during portal selection")
     } else if selected_position.is_some_and(|value| value != position)
         || selected_size.is_some_and(|value| value != dimensions)
