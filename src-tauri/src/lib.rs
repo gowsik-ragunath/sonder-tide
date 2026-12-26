@@ -21,7 +21,44 @@ use sonder_core::service::Recorder;
 
 use crate::state::AppState;
 
+/// When running from an AppImage/AppDir, make sure WebKit's GStreamer child
+/// processes use the bundled plugins and scanner. The generated AppRun script
+/// can evaluate the GStreamer hook before APPDIR is exported, which otherwise
+/// points at host plugins and makes startup scan mismatched libraries.
+#[cfg(target_os = "linux")]
+fn fix_appimage_gstreamer_env() {
+    let Some(appdir) = std::env::var_os("APPDIR") else {
+        return;
+    };
+    let root = std::path::PathBuf::from(appdir);
+    let plugins = root.join("usr/lib/gstreamer-1.0");
+    if !plugins.is_dir() {
+        return;
+    }
+    std::env::set_var("GST_PLUGIN_SYSTEM_PATH", &plugins);
+    std::env::set_var("GST_PLUGIN_SYSTEM_PATH_1_0", &plugins);
+    std::env::set_var("GST_PLUGIN_PATH", &plugins);
+    std::env::set_var("GST_PLUGIN_PATH_1_0", &plugins);
+    for (key, rel) in [
+        (
+            "GST_PLUGIN_SCANNER_1_0",
+            "usr/lib/gstreamer1.0/gstreamer-1.0/gst-plugin-scanner",
+        ),
+        (
+            "GST_PTP_HELPER_1_0",
+            "usr/lib/gstreamer1.0/gstreamer-1.0/gst-ptp-helper",
+        ),
+    ] {
+        let path = root.join(rel);
+        if path.is_file() {
+            std::env::set_var(key, path);
+        }
+    }
+}
+
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    fix_appimage_gstreamer_env();
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             commands::get_devices,
