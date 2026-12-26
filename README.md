@@ -16,7 +16,7 @@ A local-first desktop recorder for screen, camera, and microphone. Record a comp
 
 ## Install
 
-Linux x86_64 one-command installer. Downloads the latest AppImage plus pinned FFmpeg and transcription tools and model files from GitHub Releases, installs locally, and creates the menu launcher:
+Linux x86_64 one-command installer. Downloads the latest app bundle plus pinned FFmpeg and transcription tools and model files from GitHub Releases, installs locally, and creates the menu launcher:
 
 ```bash
 curl -fsSL -o install.sh https://raw.githubusercontent.com/gowsik-ragunath/sonder-tide/main/install.sh
@@ -47,7 +47,7 @@ Use `bun run dev` for the browser preview with generated sample data.
 bun run app:build
 ```
 
-Bundles are configured for `.deb` and AppImage on Linux and NSIS `.exe` on Windows. The GitHub Actions workflow in `.github/workflows/build.yml` builds the Windows release; Linux assets are published to GitHub Releases. macOS `.dmg` packaging is disabled for now.
+The GitHub Actions workflow in `.github/workflows/build.yml` builds the Windows release; Linux release assets are published to GitHub Releases.
 
 ## Stack
 
