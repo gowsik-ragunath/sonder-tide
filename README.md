@@ -19,8 +19,8 @@ A local-first desktop recorder for screen, camera, and microphone. Record a comp
 Linux x86_64 one-command installer. Downloads the latest AppImage plus pinned FFmpeg and transcription tools and model files from GitHub Releases, installs locally, and creates the menu launcher:
 
 ```bash
-curl -fsSL -o /tmp/sonder-install.sh https://raw.githubusercontent.com/gowsik-ragunath/sonder-tide/main/install.sh
-bash /tmp/sonder-install.sh
+curl -fsSL -o install.sh https://raw.githubusercontent.com/gowsik-ragunath/sonder-tide/main/install.sh
+bash install.sh
 ```
 
 Windows `.exe` installer downloads FFmpeg and the transcription tools and model into the user app-data folder during installation. macOS `.dmg` packaging is disabled for now. On Linux the AppImage and `.deb` are also available directly from GitHub Releases.
@@ -31,7 +31,7 @@ Windows `.exe` installer downloads FFmpeg and the transcription tools and model 
 - Linux: WebKitGTK 4.1, GTK 3, ALSA, and PipeWire client libraries
 - Optional: local transcription tools and model
 
-## Run locally
+## Development
 
 ```bash
 bun install
@@ -47,9 +47,7 @@ Use `bun run dev` for the browser preview with generated sample data.
 bun run app:build
 ```
 
-Bundles are configured for `.deb` and AppImage on Linux and NSIS `.exe` on Windows. The GitHub Actions workflow in `.github/workflows/build.yml` builds Linux and Windows releases; macOS `.dmg` packaging is disabled for now.
-
-On Linux, run `bash scripts/install-dev-desktop.sh` once after the first development build to register the taskbar icon and desktop entry.
+Bundles are configured for `.deb` and AppImage on Linux and NSIS `.exe` on Windows. The GitHub Actions workflow in `.github/workflows/build.yml` builds the Windows release; Linux assets are published to GitHub Releases. macOS `.dmg` packaging is disabled for now.
 
 ## Stack
 

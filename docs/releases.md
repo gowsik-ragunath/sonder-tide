@@ -1,43 +1,27 @@
 # Releasing Sonder Tide
 
-## Linux: build and test a local release
+## Linux
 
-Linux release artifacts are built locally. Requires Bun, Rust, the Tauri Linux
-dependencies, and `patchelf` (put its directory on `PATH` if it is not installed globally).
-
-```bash
-cd /path/to/sonder-tide
-
-VERSION=$(grep -m1 '"version"' src-tauri/tauri.conf.json | sed -E 's/.*"version": "([^"]+)".*/\1/')
-
-mkdir -p dist-release
-
-PATH="/path/to/patchelf/bin:$PATH" APPIMAGE_EXTRACT_AND_RUN=1 \
-  bun run tauri build --bundles appimage
-
-cp "target/release/bundle/appimage/Sonder Tide_${VERSION}_amd64.AppImage" \
-   dist-release/SonderTide-linux-x86_64.AppImage
-
-bash scripts/prepare-release-tools.sh dist-release
-
-(cd dist-release && sha256sum \
-  SonderTide-linux-x86_64.AppImage \
-  SonderTide-linux-tools-x86_64.tar.xz > SHA256SUMS)
-
-SONDER_TIDE_RELEASE_BASE="file://$PWD/dist-release" bash install.sh
-```
-
-`dist-release/` then contains:
+Linux release assets:
 
 - `SonderTide-linux-x86_64.AppImage`
 - `SonderTide-linux-tools-x86_64.tar.xz` (FFmpeg, ffprobe, transcription CLI, model, notices)
 - `SHA256SUMS`
+- `install.sh`
 
-The final `install.sh` call tests the one-click installer against those local files and installs
-to `~/.local/share/sonder-tide`, keeping recordings and app data.
+Build the AppImage with the Tauri CLI:
 
-To publish the local Linux build, create the GitHub Release and upload `install.sh` together with
-the files in `dist-release/`:
+```bash
+bun run tauri build --bundles appimage
+```
+
+Build the helper-tool bundle:
+
+```bash
+bash scripts/prepare-release-tools.sh dist-release
+```
+
+Publish the assets with GitHub Releases:
 
 ```bash
 gh release create "v${VERSION}" \
@@ -50,7 +34,7 @@ gh release create "v${VERSION}" \
   --notes "Linux release ${VERSION}"
 ```
 
-## Windows: GitHub Actions
+## Windows
 
 Pushing a `v*` tag runs `.github/workflows/build.yml`, which:
 
@@ -60,7 +44,7 @@ Pushing a `v*` tag runs `.github/workflows/build.yml`, which:
 4. Uploads:
    - `SonderTide-windows-x86_64-setup.exe`
    - `SonderTide-windows-tools-x86_64.zip`
-   - `SonderTide-windows-tools-x86_64.zip.sha256`
+   - `SonderTide-windows-x86_64.zip.sha256`
 
 The Windows installer downloads the tool bundle from the latest GitHub Release during
 installation.
