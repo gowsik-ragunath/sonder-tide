@@ -439,7 +439,7 @@ function createMockBridge(): AppBridge {
     },
     async getAppInfo() {
       return {
-        version: "0.1.6 · browser preview",
+        version: "0.1.7 · browser preview",
         platform: "mock",
         dataDir: "Browser mock library",
         whisperBinFound: true,

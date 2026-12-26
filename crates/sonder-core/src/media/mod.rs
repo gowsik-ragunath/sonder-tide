@@ -13,15 +13,26 @@ pub struct ToolPaths {
 
 impl ToolPaths {
     pub fn discover(data_root: &Path, extra_dirs: &[PathBuf]) -> Self {
-        let ffmpeg = std::env::var_os("SONDER_FFMPEG")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| {
-                PathBuf::from(if cfg!(windows) {
-                    "ffmpeg.exe"
-                } else {
-                    "ffmpeg"
-                })
-            });
+        let ffmpeg_name = if cfg!(windows) {
+            "ffmpeg.exe"
+        } else {
+            "ffmpeg"
+        };
+        let ffmpeg = if let Some(explicit) = std::env::var_os("SONDER_FFMPEG") {
+            PathBuf::from(explicit)
+        } else {
+            let mut candidates = Vec::new();
+            for dir in std::iter::once(data_root.join("tools"))
+                .chain(extra_dirs.iter().cloned())
+                .chain(extra_dirs.iter().map(|dir| dir.join("tools")))
+            {
+                candidates.push(dir.join(ffmpeg_name));
+            }
+            candidates
+                .into_iter()
+                .find(|path| path.is_file())
+                .unwrap_or_else(|| PathBuf::from(ffmpeg_name))
+        };
 
         let whisper_names = if cfg!(windows) {
             ["whisper-cli.exe", "main.exe"]

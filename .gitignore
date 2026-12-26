@@ -17,6 +17,7 @@ models/
 .tools/
 
 # Installer artifacts
+dist-release/
 *.AppImage
 *.deb
 *.rpm

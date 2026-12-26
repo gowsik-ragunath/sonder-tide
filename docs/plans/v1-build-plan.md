@@ -213,6 +213,7 @@ and mobile.
   skips auto-detection when set; Tauri queues transcription jobs to one FIFO worker thread.
   Cargo profiles use line-table debug info, targeted dependency optimization, an unoptimized test
   profile, and release thin LTO with 16 codegen units for faster builds.
+- 0.1.7 one-click install: added GitHub Releases workflow publishing stable Linux AppImage/tools/SHA256SUMS plus Windows and macOS bundles. `install.sh` downloads the AppImage and a self-contained FFmpeg + whisper.cpp + quantized model tool bundle, verifies checksums, extracts the AppImage into `~/.local/share/sonder-tide`, installs tools into app data, and creates the desktop launcher. Tool discovery now prefers bundled FFmpeg/ffprobe in app data.
 - Remaining before v1 can ship: real microphone capture verification, real-device recording on
   each OS and permission flows, detection milestone, encoder collapse watchdog, close-window
   confirmation, packaging/signing, CI, and shareable copies of installers.

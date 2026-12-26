@@ -13,6 +13,18 @@ A local-first desktop recorder for screen, camera, and microphone. Record a comp
 - **Final-only transcription** with whisper.cpp and WebVTT captions, soft-muxed into the video
 - **Crash recovery** for interrupted recordings and low-CPU capture focused on keeping recordings smooth
 
+
+## Install
+
+Linux x86_64 one-command installer. Downloads the latest AppImage plus pinned FFmpeg, whisper.cpp, and model files from GitHub Releases, installs locally, and creates the menu launcher:
+
+```bash
+curl -fsSL -o /tmp/sonder-install.sh https://raw.githubusercontent.com/gowsik-ragunath/sonder-tide/main/install.sh
+bash /tmp/sonder-install.sh
+```
+
+Windows `.exe` and macOS `.dmg` installers are published with each tagged release. On Linux the AppImage and `.deb` are also available directly from GitHub Releases.
+
 ## Requirements
 
 - Bun, Rust 1.85+, FFmpeg and `ffprobe` on `PATH`

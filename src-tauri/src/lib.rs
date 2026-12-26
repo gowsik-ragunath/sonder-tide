@@ -52,6 +52,18 @@ pub fn run() {
                 extra_dirs.push(resource_dir.join("tools"));
             }
             let tools = ToolPaths::discover(&data_dir, &extra_dirs);
+            #[cfg(target_os = "linux")]
+            if std::env::var_os("SONDER_FFPROBE").is_none() {
+                if let Some(name) = tools.ffmpeg.file_name().and_then(|name| name.to_str()) {
+                    let sibling = tools
+                        .ffmpeg
+                        .with_file_name(name.replace("ffmpeg", "ffprobe"));
+                    if sibling.is_file() {
+                        // Setup runs before capture workers or commands start.
+                        std::env::set_var("SONDER_FFPROBE", &sibling);
+                    }
+                }
+            }
 
             let (preview_tx, _) = tokio::sync::broadcast::channel(32);
             let handle_for_status = app.handle().clone();
