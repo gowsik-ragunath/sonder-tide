@@ -1,6 +1,7 @@
 name: Build and release desktop bundles
 
 on:
+  workflow_dispatch:
   push:
     tags:
       - "v*"
