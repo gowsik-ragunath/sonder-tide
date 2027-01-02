@@ -1,6 +1,7 @@
 # Build the Windows x64 helper-tool bundle used by the NSIS installer.
 param(
-  [string]$OutDir = (Join-Path (Split-Path -Parent $PSScriptRoot) "dist-release")
+  [string]$OutDir = (Join-Path (Split-Path -Parent $PSScriptRoot) "dist-release"),
+  [string]$StageDir = ""
 )
 $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -20,6 +21,11 @@ if (Test-Path $cachedZip) {
   Write-Host "Using cached Windows tool bundle"
   Copy-Item $cachedZip (Join-Path $OutDir "SonderTide-windows-tools-x86_64.zip") -Force
   Copy-Item $cachedHash (Join-Path $OutDir "SonderTide-windows-tools-x86_64.zip.sha256") -Force
+  if ($StageDir) {
+    if (Test-Path $StageDir) { Remove-Item $StageDir -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $StageDir | Out-Null
+    Expand-Archive -Path $cachedZip -DestinationPath $StageDir -Force
+  }
   return
 }
 $work = Join-Path ([IO.Path]::GetTempPath()) ("sonder-win-tools-" + [Guid]::NewGuid().ToString("N"))
@@ -71,6 +77,11 @@ try {
   Set-Content -Path $cachedHash -Value $hash -NoNewline -Encoding ascii
   Copy-Item $cachedZip (Join-Path $OutDir "SonderTide-windows-tools-x86_64.zip") -Force
   Copy-Item $cachedHash (Join-Path $OutDir "SonderTide-windows-tools-x86_64.zip.sha256") -Force
+  if ($StageDir) {
+    if (Test-Path $StageDir) { Remove-Item $StageDir -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $StageDir | Out-Null
+    Expand-Archive -Path $cachedZip -DestinationPath $StageDir -Force
+  }
   Write-Host "Created $cachedZip ($([math]::Round((Get-Item $cachedZip).Length / 1MB, 1)) MB)"
 } finally {
   Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue

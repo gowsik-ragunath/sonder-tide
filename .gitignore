@@ -17,6 +17,7 @@ models/
 .tools/
 
 # Installer artifacts
+src-tauri/windows-tools/
 dist-release/
 *.AppImage
 *.deb

@@ -1,0 +1,9 @@
+{
+  "bundle": {
+    "resources": {
+      "windows-tools/tools/": "tools/",
+      "windows-tools/models/": "models/",
+      "windows-tools/licenses/": "licenses/"
+    }
+  }
+}

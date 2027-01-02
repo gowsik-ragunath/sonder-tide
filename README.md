@@ -25,7 +25,7 @@ bash install.sh
 
 If no prebuilt Linux bundle is published, the same installer builds the app from source. Cloning the repository and running `bash install.sh` works the same way.
 
-Windows `.exe` installer downloads FFmpeg and the transcription tools and model into the user app-data folder during installation.
+Windows `.exe` installer bundles FFmpeg and the transcription tools and model inside the installer for offline installation.
 
 ## Requirements
 
