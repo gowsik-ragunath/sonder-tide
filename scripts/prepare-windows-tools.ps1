@@ -63,6 +63,14 @@ try {
   $releaseDir = Get-ChildItem $whDir -Directory -Recurse | Where-Object { $_.Name -eq "Release" } | Select-Object -First 1
   if (-not $releaseDir) { throw "whisper archive did not contain a Release folder" }
   Copy-Item (Join-Path $releaseDir.FullName "*") (Join-Path $stage "tools\whisper") -Recurse -Force
+  foreach ($vcDll in @("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll")) {
+    $vcSrc = Join-Path $env:SystemRoot "System32\$vcDll"
+    if (Test-Path $vcSrc) {
+      Copy-Item $vcSrc (Join-Path $stage "tools\whisper\$vcDll") -Force
+    } else {
+      throw "Required Visual C++ runtime DLL not found: $vcSrc"
+    }
+  }
 
   $model = Join-Path $cacheDir "ggml-base-q5_1.bin"
   Get-Checked $ModelUrl $model "ggml-base-q5_1.bin"
