@@ -88,6 +88,14 @@ pub fn run() {
                 extra_dirs.push(resource_dir.clone());
                 extra_dirs.push(resource_dir.join("tools"));
             }
+            if let Ok(exe) = std::env::current_exe() {
+                if let Some(dir) = exe.parent() {
+                    // Windows bundles resources beside the executable; keep
+                    // this fallback independent of resource_dir resolution.
+                    extra_dirs.push(dir.to_path_buf());
+                    extra_dirs.push(dir.join("tools"));
+                }
+            }
             let tools = ToolPaths::discover(&data_dir, &extra_dirs);
             #[cfg(target_os = "linux")]
             if std::env::var_os("SONDER_FFPROBE").is_none() {

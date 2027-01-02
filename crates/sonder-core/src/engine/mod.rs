@@ -410,7 +410,7 @@ fn session_loop(
                         let _ = reply.send(Err(anyhow!("The session is already recording.")));
                         continue;
                     }
-                    if let Some(error) = runtime.errors().into_iter().next() {
+                    if let Some(error) = runtime.video_errors().into_iter().next() {
                         let _ = reply.send(Err(anyhow!(error)));
                         continue;
                     }

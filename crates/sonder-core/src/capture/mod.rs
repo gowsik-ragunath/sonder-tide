@@ -188,6 +188,16 @@ impl CaptureRuntime {
     }
 
     pub fn errors(&self) -> Vec<String> {
+        let mut errors = self.video_errors();
+        if let Some(error) = self.audio.error() {
+            errors.push(error);
+        }
+        errors
+    }
+
+    /// Video source errors only. Audio failures are recoverable (silent
+    /// track), so they must never block starting or continuing a recording.
+    pub fn video_errors(&self) -> Vec<String> {
         let mut errors = Vec::new();
         if let Some(slot) = &self.screen {
             if let Some(error) = slot.error() {
@@ -198,9 +208,6 @@ impl CaptureRuntime {
             if let Some(error) = slot.error() {
                 errors.push(error);
             }
-        }
-        if let Some(error) = self.audio.error() {
-            errors.push(error);
         }
         errors
     }
