@@ -97,14 +97,19 @@ pub fn run() {
                 }
             }
             let tools = ToolPaths::discover(&data_dir, &extra_dirs);
-            #[cfg(target_os = "linux")]
+            // The engine's encoder settings read SONDER_FFMPEG from the
+            // environment. Publish the discovered/bundled tool paths before
+            // any capture session starts so Windows and installed packages use
+            // the bundled binaries instead of looking for ffmpeg on PATH.
+            if std::env::var_os("SONDER_FFMPEG").is_none() && tools.ffmpeg.is_file() {
+                std::env::set_var("SONDER_FFMPEG", &tools.ffmpeg);
+            }
             if std::env::var_os("SONDER_FFPROBE").is_none() {
                 if let Some(name) = tools.ffmpeg.file_name().and_then(|name| name.to_str()) {
                     let sibling = tools
                         .ffmpeg
                         .with_file_name(name.replace("ffmpeg", "ffprobe"));
                     if sibling.is_file() {
-                        // Setup runs before capture workers or commands start.
                         std::env::set_var("SONDER_FFPROBE", &sibling);
                     }
                 }

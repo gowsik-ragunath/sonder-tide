@@ -40,7 +40,13 @@ impl EncoderSettings {
         let (width, height) = config.resolution.dimensions();
         let ffmpeg = std::env::var_os("SONDER_FFMPEG")
             .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("ffmpeg"));
+            .unwrap_or_else(|| {
+                PathBuf::from(if cfg!(windows) {
+                    "ffmpeg.exe"
+                } else {
+                    "ffmpeg"
+                })
+            });
         let video_encoder = config_encoder_override()
             .or_else(|| {
                 std::env::var("SONDER_VIDEO_ENCODER")
